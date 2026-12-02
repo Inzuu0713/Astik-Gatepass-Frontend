@@ -35,14 +35,8 @@
 }
 
 .sidebar-logo {
-  display: flex;
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 15px;
-  background: #fff;
+  object-fit: contain;
 }
 
 .sidebar-title {
@@ -107,15 +101,16 @@
   justify-content: center;
   height: 40px;
   margin-top: 20px;
-  border: 1px solid #c7d6ed;
   border-radius: 6px;
+  background: var(--red);
   color: #fff;
   font-size: 14px;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .sidebar-signout:hover {
-  background: rgba(255, 255, 255, 0.1);
+  filter: brightness(1.12);
 }
 
 .student-main {

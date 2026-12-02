@@ -16,9 +16,7 @@ export default function StudentLayout() {
     <div className="student-page">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <span className="sidebar-logo">
-            <img src={seal} alt="" width="32" height="32" />
-          </span>
+          <img className="sidebar-logo" src={seal} alt="" width="56" height="56" />
           <div>
             <p className="sidebar-title">Astik GatePass</p>
             <p className="sidebar-tagline">Secure vehicle access</p>
