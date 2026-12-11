@@ -1,12 +1,8 @@
 import { useSearchParams } from 'react-router'
 import CampusMapFrame from '../../../components/map/CampusMapFrame'
-import { GATES, LANDMARKS, ruleLabel, sampleSections } from '../../../data/campusMap'
+import { LANDMARKS, ruleLabel } from '../../../data/campusMap'
+import useParkingMap from '../../../hooks/useParkingMap'
 import './CampusParking.css'
-
-// TEMPLATE: sample counts until the map API is connected.
-// To connect: load GET /api/parking/map once, then update `sections` from each `sections`
-// event of GET /api/parking/live, and set `state` to 'loading' / 'live' / 'reconnecting' / 'error'.
-const SECTIONS = sampleSections()
 
 function StatCard({ label, value, tone }) {
   return (
@@ -17,14 +13,18 @@ function StatCard({ label, value, tone }) {
   )
 }
 
+// Live campus parking map for students, faculty and gate guards (counts only, no names or plates).
 export default function CampusParking() {
+  const { map, sections, gates, updatedAt, state, retry } = useParkingMap()
   const [searchParams, setSearchParams] = useSearchParams()
-  const selected = SECTIONS.find((s) => s.code === searchParams.get('section')?.toUpperCase())
+  const selected = sections.find((s) => s.code === searchParams.get('section')?.toUpperCase())
+  const ready = state === 'live' || state === 'reconnecting'
 
-  const shown = selected ? [selected] : SECTIONS
+  const shown = selected ? [selected] : sections
   const total = shown.reduce((sum, s) => sum + s.capacity, 0)
   const occupied = shown.reduce((sum, s) => sum + s.occupied, 0)
   const vacant = Math.max(0, total - occupied)
+  const show = (n) => (ready ? n : '–')
 
   function selectSection(code) {
     setSearchParams(code ? { section: code } : {})
@@ -44,16 +44,19 @@ export default function CampusParking() {
       <section className="cp-card" aria-labelledby="cp-map-title">
         <div className="cp-card-head">
           <h2 id="cp-map-title">Campus Parking Map</h2>
-          <p>Ateneo de Naga University · select a section to see its spaces</p>
+          <p>{map?.name ?? 'Ateneo de Naga University'} · select a section to see its spaces</p>
         </div>
 
         <CampusMapFrame
-          sections={SECTIONS}
-          gates={GATES}
+          campus={map}
+          sections={sections}
+          gates={gates}
           landmarks={LANDMARKS}
           selectedCode={selected?.code ?? null}
           onSelect={selectSection}
-          state="sample"
+          state={state}
+          updatedAt={updatedAt}
+          onRetry={retry}
         />
 
         {selected && (
@@ -64,9 +67,9 @@ export default function CampusParking() {
       </section>
 
       <div className="cp-stats" aria-live="polite">
-        <StatCard label={selected ? `${selected.name} spaces` : 'Total spaces'} value={total} />
-        <StatCard label={selected ? `${selected.name} free spaces` : 'Free spaces'} value={vacant} tone="vacant" />
-        <StatCard label={selected ? `${selected.name} cars parked` : 'Cars parked'} value={occupied} />
+        <StatCard label={selected ? `${selected.name} spaces` : 'Total spaces'} value={show(total)} />
+        <StatCard label={selected ? `${selected.name} free spaces` : 'Free spaces'} value={show(vacant)} tone="vacant" />
+        <StatCard label={selected ? `${selected.name} cars parked` : 'Cars parked'} value={show(occupied)} />
       </div>
     </>
   )

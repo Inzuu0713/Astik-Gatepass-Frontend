@@ -25,3 +25,25 @@ body {
   color: var(--ink);
   font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
 }
+
+/* Shown while the app asks the server who is signed in (GET /auth/me). */
+.route-loading {
+  margin: 0;
+  padding: 48px 24px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Visually hidden, still read by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
