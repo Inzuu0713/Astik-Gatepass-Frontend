@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function PasswordField({ label, name, ...inputProps }) {
+export default function PasswordField({ label, name, error, ...inputProps }) {
   const [visible, setVisible] = useState(false)
   const action = visible ? 'Hide' : 'Show'
 
@@ -24,6 +24,11 @@ export default function PasswordField({ label, name, ...inputProps }) {
           {action}
         </button>
       </div>
+      {error && (
+        <p className="field-error" id={`${name}-error`}>
+          {error}
+        </p>
+      )}
     </div>
   )
 }

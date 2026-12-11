@@ -1,18 +1,34 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import BrandPanel from '../../components/auth/BrandPanel.jsx'
 import PasswordField from '../../components/auth/PasswordField.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { homeFor } from '../../utils.js'
 import './Auth.css'
 
 export default function Login() {
   const navigate = useNavigate()
+  const notice = useLocation().state?.notice
+  const { user, login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(false)
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
 
-  function handleSubmit(event) {
+  if (user) return <Navigate to={homeFor(user.role)} replace />
+
+  async function handleSubmit(event) {
     event.preventDefault()
-    navigate('/dashboard')
+    setError('')
+    setSending(true)
+    try {
+      const me = await login(email, password, 'member')
+      navigate(homeFor(me.role), { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setPassword('')
+      setSending(false)
+    }
   }
 
   return (
@@ -26,6 +42,17 @@ export default function Login() {
             <p>Sign in with your ADNU account to manage your gate passes.</p>
           </header>
 
+          {error && (
+            <p className="form-message form-message-error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && !error && (
+            <p className="form-message form-message-ok" role="status">
+              {notice}
+            </p>
+          )}
+
           <div className="field">
             <label htmlFor="email">Email address</label>
             <div className="input-box">
@@ -33,7 +60,8 @@ export default function Login() {
                 id="email"
                 type="email"
                 placeholder="name@adnu.edu.ph"
-                autoComplete="username"
+                autoComplete="email"
+                spellCheck={false}
                 autoFocus
                 required
                 value={email}
@@ -51,22 +79,24 @@ export default function Login() {
             onChange={(event) => setPassword(event.target.value)}
           />
 
-          <div className="form-options">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(event) => setRemember(event.target.checked)}
-              />
-              Remember me
-            </label>
-            <Link className="link" to="/forgot-password">
-              Forgot password?
-            </Link>
+          {/* TODO: turn these on when the API supports them (backend backlog #11 and #5). */}
+          <div>
+            <div className="form-options">
+              <label className="check">
+                <input type="checkbox" disabled aria-describedby="options-hint" />
+                Remember me
+              </label>
+              <button type="button" className="link" disabled aria-describedby="options-hint">
+                Forgot password?
+              </button>
+            </div>
+            <p className="form-hint" id="options-hint">
+              “Remember me” and password reset are not available yet.
+            </p>
           </div>
 
-          <button type="submit" className="btn btn-primary">
-            Sign in
+          <button type="submit" className="btn btn-primary" disabled={sending}>
+            {sending ? 'Signing in…' : 'Sign in'}
           </button>
 
           <div className="divider">or</div>
