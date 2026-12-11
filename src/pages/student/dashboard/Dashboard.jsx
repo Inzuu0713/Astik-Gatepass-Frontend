@@ -42,7 +42,7 @@ function getReminders(user, newest) {
   }
 
   if (!user.contactNumber) {
-    reminders.push('Add your mobile number when you apply for a sticker to get SMS updates.')
+    reminders.push('Add your mobile number on My Profile to get SMS updates.')
   }
   return reminders
 }

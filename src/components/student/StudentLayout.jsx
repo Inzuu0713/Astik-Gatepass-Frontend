@@ -8,6 +8,8 @@ const MEMBER_ITEMS = [
   { to: '/vehicle-registration', label: 'Apply for Car Sticker' },
   { to: '/application-status', label: 'Application Status' },
   { to: '/campus-parking', label: 'Campus Parking' },
+  { to: '/parking-history', label: 'Parking History' },
+  { to: '/profile', label: 'My Profile' },
 ]
 
 const GUARD_ITEMS = [
