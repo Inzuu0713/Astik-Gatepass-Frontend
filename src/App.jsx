@@ -9,6 +9,7 @@ import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/admin/ProtectedRoute";
+import AdminLayout from "./components/admin/AdminLayout";
 import AdminLogin from "./pages/admin/login/AdminLogin";
 import AdminDashboard from "./pages/admin/dashboard/AdminDashboard";
 import AdminApplicants from "./pages/admin/applicants/AdminApplicants";
@@ -16,6 +17,9 @@ import AdminApplicantDetails from "./pages/admin/applicants/AdminApplicantDetail
 import AdminRecords from "./pages/admin/records/AdminRecords";
 import AdminRecordDetails from "./pages/admin/records/AdminRecordDetails";
 import AdminCampusParking from "./pages/admin/campusparking/AdminCampusParking";
+
+// Roles (backend config/constants.js: ROLE)
+const MEMBERS = ["student", "faculty"];
 
 export default function App() {
   return (
@@ -26,15 +30,27 @@ export default function App() {
           <Route path="/register" element={<Register key="student" role="student" />} />
           <Route path="/register/faculty" element={<Register key="faculty" role="faculty" />} />
           <Route path="/status" element={<Home />} />
-          <Route element={<StudentLayout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/vehicle-registration" element={<VehicleRegistration />} />
-            <Route path="/campus-parking" element={<CampusParking />} />
-            <Route path="/application-status" element={<ApplicationStatus />} />
+
+          {/* Students and faculty */}
+          <Route element={<ProtectedRoute roles={MEMBERS} />}>
+            <Route element={<StudentLayout />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/vehicle-registration" element={<VehicleRegistration />} />
+              <Route path="/application-status" element={<ApplicationStatus />} />
+            </Route>
           </Route>
+
+          {/* The live map: every signed-in member and gate guard */}
+          <Route element={<ProtectedRoute roles={[...MEMBERS, "guard"]} />}>
+            <Route element={<StudentLayout />}>
+              <Route path="/campus-parking" element={<CampusParking />} />
+            </Route>
+          </Route>
+
+          {/* Admin */}
           <Route path="/admin" element={<Navigate to="/admin/login" replace />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route element={<ProtectedRoute />}>
+          <Route element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login" />}>
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/applicants" element={<AdminApplicants />} />
             <Route path="/admin/applicants/:id" element={<AdminApplicantDetails />} />
@@ -42,6 +58,7 @@ export default function App() {
             <Route path="/admin/records/:id" element={<AdminRecordDetails />} />
             <Route path="/admin/parking" element={<AdminCampusParking />} />
           </Route>
+
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </AuthProvider>

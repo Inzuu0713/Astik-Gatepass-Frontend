@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api.js'
+import { getHealth } from '../api.js'
 
 export default function Home() {
-  const [status, setStatus] = useState('Checking backend...')
+  const [status, setStatus] = useState('Checking the server…')
 
   useEffect(() => {
-    api('/health')
-      .then(() => setStatus('Connected to the backend.'))
-      .catch(() => setStatus('Cannot reach the backend. Is it running on port 5000?'))
+    getHealth()
+      .then((h) => setStatus(`Connected to the server (database: ${h.database}).`))
+      .catch((err) =>
+        setStatus(
+          err.status === 503
+            ? 'The server is running, but its database is unreachable.'
+            : 'Cannot reach the server right now.',
+        ),
+      )
   }, [])
 
   return (

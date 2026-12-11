@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets: never commit these (the frontend needs none, but just in case)
+.env
+.env.*
+!.env.example
+
+# Vercel CLI project link
+.vercel/
