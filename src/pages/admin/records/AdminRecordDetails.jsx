@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
-import { InfoSection } from "../../../components/admin/DetailsSection";
-import { applicantFields, vehicleFields } from "../../../components/admin/detailsFields";
+import { InfoSection, RequirementsSection } from "../../../components/admin/DetailsSection";
+import { applicantFields, stickerRestriction, stickerValidation, vehicleFields } from "../../../components/admin/detailsFields";
 import { initials } from "../../../components/admin/avatar";
 import { getApplication, stickerQrUrl } from "../../../api";
-import { APPLICATION_STATUS, capitalize, formatAllowedDays, formatDate, formatLongDateTime } from "../../../utils";
+import { APPLICATION_STATUS, capitalize } from "../../../utils";
 import "./AdminRecordDetails.css";
 
-// One issued sticker: owner, vehicle, sticker rules and the QR code to print.
+// One approved gate pass record: applicant, vehicle, documents, sticker details and the QR code to print.
 export default function AdminRecordDetails() {
   const { id } = useParams();
   // { id, application } or { id, error } once GET /sticker-applications/:id answers
@@ -29,7 +29,7 @@ export default function AdminRecordDetails() {
   const app = loading ? null : result.application;
   const error = loading ? "" : result.error;
   const applicant = app?.applicant;
-  const name = applicant?.fullName || "Sticker owner";
+  const name = applicant?.fullName || "Applicant";
   const valid = app?.status === "approved";
   const qrUrl = app ? stickerQrUrl(app.id) : "";
   const qrFailed = Boolean(qrUrl) && failedQrUrl === qrUrl;
@@ -46,15 +46,15 @@ export default function AdminRecordDetails() {
       <header className="person">
         <div className="avatar" aria-hidden="true">{app ? initials(name) : ""}</div>
         <div className="person-text">
-          <h1>{app ? name : "Sticker record"}</h1>
+          <h1>{app ? name : "Record"}</h1>
           <div className="person-meta">
             {applicant?.role && <span className={`pill ${applicant.role}`}>{capitalize(applicant.role)}</span>}
-            <span>{app?.stickerNumber ? `Sticker ${app.stickerNumber}` : "Campus sticker"}</span>
+            <span>Approved gate pass record</span>
           </div>
         </div>
         {app && (
           <span className={`status-pill ${app.status}`}>
-            {valid ? "Valid sticker" : APPLICATION_STATUS[app.status] ?? app.status}
+            {valid ? "Cleared for entry" : APPLICATION_STATUS[app.status] ?? app.status}
           </span>
         )}
       </header>
@@ -65,25 +65,33 @@ export default function AdminRecordDetails() {
       {app && (
         <div className="details-layout">
           <div className="col-main">
-            <InfoSection title="Owner" icon="person" fields={applicantFields(applicant)} />
-            <InfoSection title="Vehicle" icon="vehicle" fields={vehicleFields(app.vehicle)} />
+            <InfoSection title="Applicant Information" icon="person" fields={applicantFields(applicant)} />
+            <InfoSection title="Vehicle Information" icon="vehicle" fields={vehicleFields(app.vehicle, app)} />
           </div>
 
           <div className="col-side">
-            <InfoSection
-              title="Sticker"
-              icon="shield"
-              fields={[
-                { label: "Sticker number", value: app.stickerNumber },
-                { label: "Allowed days", value: formatAllowedDays(app.allowedDays) },
-                { label: "Valid until", value: formatDate(app.expiresAt) },
-                { label: "Approved", value: formatLongDateTime(app.reviewedAt) },
-                { label: "Approved by", value: app.reviewedBy?.fullName },
-              ]}
-            />
+            <RequirementsSection requirements={app.requirements} />
+
+            <section className="block" data-icon="shield" aria-labelledby="sticker-title">
+              <h2 id="sticker-title">Sticker details</h2>
+              <dl className="grid">
+                <div className="item">
+                  <dt className="label">Sticker validation</dt>
+                  <dd>
+                    {stickerValidation(app) ? <span className="pill ok">{stickerValidation(app)}</span> : <span className="value">—</span>}
+                  </dd>
+                </div>
+                <div className="item">
+                  <dt className="label">Sticker restriction</dt>
+                  <dd>
+                    {stickerRestriction(app) ? <span className="pill warn">{stickerRestriction(app)}</span> : <span className="value">—</span>}
+                  </dd>
+                </div>
+              </dl>
+            </section>
 
             <section className="block qr-block" data-icon="qr" aria-labelledby="qr-title">
-              <h2 id="qr-title">QR code</h2>
+              <h2 id="qr-title">Sticker QR code</h2>
               {valid && !qrFailed ? (
                 <>
                   <img
@@ -94,7 +102,7 @@ export default function AdminRecordDetails() {
                     height="240"
                     onError={() => setFailedQrUrl(qrUrl)}
                   />
-                  <p className="qr-hint">Guards scan this code at the gate. It holds only the signed sticker number.</p>
+                  <p className="qr-hint">Sticker {app.stickerNumber}. Guards scan this code at any gate.</p>
                   <a className="qr-open" href={qrUrl} target="_blank" rel="noopener noreferrer">
                     Open QR to print<span className="sr-only"> (opens in a new tab)</span>
                   </a>

@@ -129,7 +129,7 @@
 
 .page-records .tr {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr);
   gap: 16px;
   align-items: center;
   padding: 14px 28px;
@@ -158,12 +158,6 @@
 .page-records .tr.record:hover { background: #f5f8ff; }
 .page-records .end { display: flex; justify-content: flex-end; text-align: right; }
 
-.page-records .sticker { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.page-records .sticker strong { font-size: 15px; font-weight: 800; color: #0f1b3d; letter-spacing: 0.02em; }
-.page-records .sticker .plate { font-size: 13px; font-weight: 600; color: var(--rec-muted); letter-spacing: 0.04em; }
-.page-records .days,
-.page-records .until { font-size: 14px; font-weight: 600; color: #0f1b3d; }
-.page-records .cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 .page-records .who { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .page-records .name {
@@ -293,7 +287,7 @@
 }
 
 /* Phones and small tablets: each sticker becomes a card instead of a wide table row. */
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .page-records .table { min-width: 0; }
   .page-records .tr.head { display: none; }
   .page-records .tr.record {
@@ -302,11 +296,8 @@
     padding: 16px;
   }
   .page-records .tr.record > .who { grid-column: 1 / -1; grid-row: 1; }
-  .page-records .tr.record > .days,
-  .page-records .tr.record > .until,
   .page-records .tr.record > .end { grid-column: 1 / -1; }
   .page-records .tr.record .view { width: 100%; }
-  .page-records .cell-label { position: static; width: auto; height: auto; clip: auto; font-weight: 500; color: var(--rec-muted); }
   .page-records .category-wrap,
   .page-records .category { width: 100%; }
 }

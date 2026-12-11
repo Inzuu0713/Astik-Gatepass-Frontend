@@ -6,13 +6,13 @@ import SearchBox from "../../../components/admin/SearchBox";
 import useListParams from "../../../components/admin/useListParams";
 import { avatarTone, initials } from "../../../components/admin/avatar";
 import { listApplications } from "../../../api";
-import { capitalize, formatAllowedDays, formatDate } from "../../../utils";
+import { capitalize } from "../../../utils";
 import "./AdminRecords.css";
 
 const PAGE_SIZE = 20;
 const AVATARS = ["av-blue", "av-violet", "av-teal", "av-orange"];
 
-// Issued stickers: approved applications, newest decision first.
+// Approved applicants cleared for campus entry (approved applications), newest decision first.
 export default function AdminRecords() {
   const { type, q, page, update } = useListParams();
   // The last answer for this filter/search/page: { key, applications, pagination } or { key, error }
@@ -40,27 +40,27 @@ export default function AdminRecords() {
   const error = loading ? "" : result.error;
   const filtered = Boolean(q || type);
 
-  let summary = loading ? "Loading stickers…" : "";
+  let summary = loading ? "Loading records…" : "";
   if (!loading && pagination?.total > 0) {
     const from = (pagination.page - 1) * pagination.limit + 1;
     const to = Math.min(pagination.total, pagination.page * pagination.limit);
-    summary = `Showing ${from}–${to} of ${pagination.total} stickers`;
+    summary = `Showing ${from}–${to} of ${pagination.total} records`;
   }
 
   return (
     <AdminLayout pageClass="page-records">
       <header className="page-head">
         <h1>Records</h1>
-        <p>Issued campus stickers</p>
+        <p>Approved applicants cleared for campus entry</p>
       </header>
 
       <section className="records-card" aria-labelledby="records-title">
-        <h2 id="records-title" className="sr-only">Issued stickers</h2>
+        <h2 id="records-title" className="sr-only">Approved applicants</h2>
         <div className="toolbar">
           <SearchBox
             id="record-search"
-            label="Search by sticker number, plate, name or ID number"
-            placeholder="Search sticker, plate, name…"
+            label="Search records by name, ID number, plate or sticker number"
+            placeholder="Search records"
             value={q}
             onSearch={(text) => update({ q: text, page: 1 }, { replace: true })}
           />
@@ -69,14 +69,14 @@ export default function AdminRecords() {
             <svg className="icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M4 6h16M7 12h10M10 18h4" />
             </svg>
-            <label htmlFor="record-role" className="sr-only">Owner role</label>
+            <label htmlFor="record-role" className="sr-only">Category</label>
             <select
               id="record-role"
               className="category"
               value={type}
               onChange={(e) => update({ type: e.target.value, page: 1 })}
             >
-              <option value="">All roles</option>
+              <option value="">Category</option>
               <option value="student">Student</option>
               <option value="faculty">Faculty</option>
             </select>
@@ -91,24 +91,18 @@ export default function AdminRecords() {
         <div className="table-scroll">
           <div className="table">
             <div className="tr head" aria-hidden="true">
-              <span>Sticker</span>
-              <span>Owner</span>
-              <span>Role</span>
-              <span>Allowed days</span>
-              <span>Valid until</span>
+              <span>Applicant</span>
+              <span>Type</span>
+              <span>Status</span>
               <span className="end">Details</span>
             </div>
 
             <ul className="tbody" aria-busy={loading}>
               {rows.map((a) => {
-                const name = a.applicant?.fullName || "Unknown owner";
+                const name = a.applicant?.fullName || "Unknown applicant";
                 const role = a.applicant?.role ?? "";
                 return (
                   <li className="tr record" key={a.id}>
-                    <div className="sticker">
-                      <strong>{a.stickerNumber}</strong>
-                      <span className="plate">{a.vehicle?.plateNumber}</span>
-                    </div>
                     <div className="who">
                       <span className={`avatar ${avatarTone(name, AVATARS)}`} aria-hidden="true">{initials(name)}</span>
                       <span className="name">{name}</span>
@@ -116,15 +110,16 @@ export default function AdminRecords() {
                     <div>
                       <span className={`pill ${role === "faculty" ? "faculty" : "student"}`}>{capitalize(role) || "—"}</span>
                     </div>
-                    <div className="days"><span className="cell-label">Allowed days: </span>{formatAllowedDays(a.allowedDays)}</div>
-                    <div className="until"><span className="cell-label">Valid until: </span>{formatDate(a.expiresAt)}</div>
+                    <div>
+                      <span className="pill cleared">Cleared</span>
+                    </div>
                     <div className="end">
                       <Link className="view" to={`/admin/records/${encodeURIComponent(a.id)}`}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
-                        View<span className="sr-only"> sticker {a.stickerNumber}</span>
+                        View<span className="sr-only"> {name}</span>
                       </Link>
                     </div>
                   </li>
@@ -140,11 +135,11 @@ export default function AdminRecords() {
                     <path d="M14 3v5h5M9 13h7M9 17h4" />
                   </svg>
                 </span>
-                <strong>{filtered ? "No matching stickers" : "No stickers issued yet"}</strong>
+                <strong>{filtered ? "No matching records" : "No approved applicants yet"}</strong>
                 <span>
                   {filtered
-                    ? "Try a different search or role."
-                    : "Approved applications show up here with their sticker number and QR code."}
+                    ? "Try a different name or category."
+                    : "Approved gate pass applicants will show up here as soon as they are cleared."}
                 </span>
               </div>
             )}
@@ -157,7 +152,7 @@ export default function AdminRecords() {
             page={page}
             totalPages={pagination?.totalPages}
             onPage={(p) => update({ page: p })}
-            label="Sticker pages"
+            label="Records pages"
           />
         </div>
       </section>

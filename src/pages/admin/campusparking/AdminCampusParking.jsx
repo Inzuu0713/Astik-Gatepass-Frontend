@@ -68,7 +68,7 @@ export default function AdminCampusParking() {
     <AdminLayout pageClass="page-parking">
       <header className="parking-header">
         <h1>Campus Parking</h1>
-        <p>Live parking map, section capacity and the cars parked in each section</p>
+        <p>real-time parking map</p>
       </header>
 
       <ul className="parking-summary" aria-label="Parking summary">
@@ -142,7 +142,7 @@ export default function AdminCampusParking() {
         <section className="parking-card" aria-labelledby="parking-gates-title">
           <div className="parking-card-head">
             <h2 id="parking-gates-title">Gates</h2>
-            <p>Guards scan stickers here</p>
+            <p>Guards scan stickers at every gate</p>
           </div>
           <ul className="parking-gates">
             {gates.map((g) => (

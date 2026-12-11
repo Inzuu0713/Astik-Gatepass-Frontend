@@ -15,9 +15,7 @@ const Svg = ({ children }) => (
 );
 const ClockIcon = () => <Svg><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>;
 const CheckIcon = () => <Svg><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></Svg>;
-const HourglassIcon = () => <Svg><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" /></Svg>;
-const UserCheckIcon = () => <Svg><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6 1.6 0 3 .5 4.1 1.3" /><path d="M15 18l2 2 4-4.5" /></Svg>;
-const ParkingIcon = () => <Svg><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M10 16V8h3a2.5 2.5 0 010 5h-3" /></Svg>;
+const UsersIcon = () => <Svg><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.3c1.9.8 3 2.7 3 5.7" /></Svg>;
 const PulseIcon = () => <Svg><path d="M3 12h4l2-6 4 12 2-6h6" /></Svg>;
 const UserIcon = () => <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></Svg>;
 
@@ -76,33 +74,21 @@ export default function AdminDashboard() {
 
   const stats = statsResult?.stats;
   const apps = stats?.stickerApplications;
-  const parking = stats?.parking;
   const activities = feed?.activities ?? [];
 
+  // The three cards of the design: Pending, Approved, Total Applicants.
   const cards = [
     {
-      key: "pending", label: "Pending applications", tone: "pending", Icon: ClockIcon,
-      value: apps?.byStatus?.pending, note: "Waiting for your review", to: "/admin/applicants",
+      key: "pending", label: "Pending", tone: "pending", Icon: ClockIcon,
+      value: apps?.byStatus?.pending, note: "Awaiting review", to: "/admin/applicants",
     },
     {
-      key: "valid", label: "Valid stickers", tone: "approved", Icon: CheckIcon,
-      value: apps?.validStickers, note: "Approved and not expired", to: "/admin/records",
+      key: "approved", label: "Approved", tone: "approved", Icon: CheckIcon,
+      value: apps?.validStickers, note: "Cleared for entry", to: "/admin/records",
     },
     {
-      key: "expiring", label: "Expiring soon", tone: "expiring", Icon: HourglassIcon,
-      value: apps?.expiringSoon,
-      note: `Within ${stats?.settings?.expiringWithinDays ?? 30} days`,
-    },
-    {
-      key: "roles", label: "Faculty to confirm", tone: "roles", Icon: UserCheckIcon,
-      value: stats?.users?.awaitingRoleVerification, note: "Check faculty IDs (HR Office)",
-      to: "/admin/applicants?type=faculty",
-    },
-    {
-      key: "parking", label: "Parked now", tone: "total", Icon: ParkingIcon, highlight: true,
-      value: parking?.currentlyParked,
-      note: parking ? `${count(parking.availableSlots)} of ${count(parking.totalCapacity)} slots free` : "Slots free: —",
-      to: "/admin/parking",
+      key: "total", label: "Total Applicants", tone: "total", Icon: UsersIcon, highlight: true,
+      value: apps?.total, note: "All registrations", to: "/admin/applicants",
     },
   ];
 
@@ -111,7 +97,7 @@ export default function AdminDashboard() {
       <header className="topbar">
         <div>
           <h1>Dashboard</h1>
-          <p className="subtitle">Overview of sticker applications and campus parking</p>
+          <p className="subtitle">Overview of gate pass applications</p>
         </div>
 
         <div className="profile">
@@ -150,7 +136,7 @@ export default function AdminDashboard() {
       <section className="activity" aria-labelledby="activity-title">
         <div className="activity-head">
           <h2 id="activity-title">Recent Activity</h2>
-          <Link to="/admin/applicants" className="view-all">View applicants</Link>
+          <Link to="/admin/applicants" className="view-all">View all</Link>
         </div>
 
         {!feed && <p className="status-msg" role="status">Loading recent activity…</p>}
@@ -160,7 +146,7 @@ export default function AdminDashboard() {
           <div className="activity-empty">
             <div className="empty-icon"><PulseIcon /></div>
             <strong>No activity yet</strong>
-            <span>Sign-ups, new vehicles, applications and decisions will show up here.</span>
+            <span>New applications and approvals will show up here as they happen.</span>
           </div>
         )}
 

@@ -79,7 +79,7 @@ export default function QrCamera({ onResult, onClose }) {
       <p className="qr-camera-hint" role={error ? "alert" : "status"}>
         {error || (ready ? "Point the camera at the sticker's QR code." : "Starting the camera…")}
       </p>
-      <button type="button" ref={closeRef} className="gate-btn secondary" onClick={onClose}>
+      <button type="button" ref={closeRef} className="g-btn outline" onClick={onClose}>
         Close Camera
       </button>
     </div>

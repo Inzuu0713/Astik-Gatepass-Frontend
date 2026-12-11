@@ -122,7 +122,7 @@ export default function AdminApplicants() {
       <header className="topbar">
         <div>
           <h1>Applicants</h1>
-          <p className="subtitle">Review campus sticker applications</p>
+          <p className="subtitle">Review and manage gate pass applications</p>
         </div>
 
         <div className="profile">
@@ -140,7 +140,7 @@ export default function AdminApplicants() {
           <SearchBox
             id="applicant-search"
             label="Search by name, ID number, plate or sticker number"
-            placeholder="Search name, ID, plate…"
+            placeholder="Search applicants"
             value={q}
             onSearch={(text) => update({ q: text, page: 1 }, { replace: true })}
           />
@@ -169,9 +169,8 @@ export default function AdminApplicants() {
         <div className="table-scroll">
           <div className="row head" aria-hidden="true">
             <div>APPLICANT</div>
-            <div>VEHICLE</div>
             <div>SUBMITTED</div>
-            <div>ROLE</div>
+            <div>TYPE</div>
             <div>STATUS</div>
             <div className="right">ACTIONS</div>
           </div>
@@ -194,18 +193,11 @@ export default function AdminApplicants() {
                 <li className="row body" key={a.id}>
                   <div className="person">
                     <span className={`initials ${avatarTone(name, AVATAR_TONES)}`} aria-hidden="true">{initials(name)}</span>
-                    <span className="person-text">
-                      <span className="person-name">{name}</span>
-                      <span className="person-id">{a.applicant?.schoolId}</span>
-                      {blockers.length > 0 && (
-                        <span className="blockers" id={hintId}>{blockers.join(" · ")}</span>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="plate">
-                    <span className="cell-label">Plate </span>
-                    {a.vehicle?.plateNumber || "—"}
+                    <span className="person-name">{name}</span>
+                    {/* Why Approve is greyed out: read by screen readers and shown on hover. */}
+                    {blockers.length > 0 && (
+                      <span className="sr-only" id={hintId}>{blockers.join(". ")}</span>
+                    )}
                   </div>
 
                   <div className="submitted">
@@ -223,6 +215,7 @@ export default function AdminApplicants() {
                           type="button"
                           className="btn approve"
                           disabled={blockers.length > 0}
+                          title={blockers.length > 0 ? blockers.join(" · ") : undefined}
                           aria-describedby={blockers.length > 0 ? hintId : undefined}
                           onClick={() => setReview({ mode: "approve", application: a })}
                         >
