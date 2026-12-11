@@ -62,7 +62,7 @@
 .vr-field select {
   padding-right: 34px;
   appearance: none;
-  background: #fff url('../../assets/chevron.svg') right 14px center no-repeat;
+  background: #fff url('../../../assets/chevron.svg') right 14px center no-repeat;
   cursor: pointer;
 }
 
@@ -76,6 +76,29 @@
   color: #1f2e47;
 }
 
+/* ID and name come from the account (read-only). */
+.vr-field input[readonly] {
+  border-color: #e3e9f2;
+  background: var(--field-bg);
+  color: #5f6e85;
+  cursor: default;
+}
+
+.vr-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vr-alert.vr-alert-info {
+  border-color: #c9d8f0;
+  background: #eef4fd;
+  color: #1f3a66;
+}
+
+.vr-alert-info .vr-alert-icon {
+  background: var(--primary);
+}
+
 .vr-field input:not([type='file']):focus-visible,
 .vr-field select:focus-visible {
   border-color: var(--primary);
@@ -83,12 +106,36 @@
   outline-offset: 1px;
 }
 
+.vr-uploads-title {
+  margin-top: 32px;
+}
+
+/* 4 documents: 4 across on wide screens, 2 on tablets, 1 on phones (see @media below). */
 .vr-uploads {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 24px 23px;
   max-width: 897px;
-  margin-top: 26px;
+  margin-top: 16px;
+}
+
+.vr-progress {
+  min-height: 1em;
+  color: #475569;
+  font-size: 13px;
+}
+
+.vr-success-warning {
+  align-items: flex-start;
+  width: 100%;
+  margin: 8px 0 0;
+  text-align: left;
+}
+
+.vr-failed-list {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
 }
 
 .vr-upload {

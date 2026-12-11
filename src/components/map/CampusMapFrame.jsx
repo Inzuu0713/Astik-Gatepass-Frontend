@@ -2,17 +2,17 @@ import { useMemo } from 'react'
 import { CAMPUS, STATUS, ruleLabel } from '../../data/campusMap'
 import './CampusMapFrame.css'
 
-// CAMPUS MAP FRAME (template)
-// The shared frame for the student/faculty and admin Campus Parking pages. It already has the
-// real map's shape (the campus outline and sections A–E from the backend), the section list,
-// the legend and the live-status pill, so connecting the map API only means passing real data:
+// CAMPUS MAP FRAME
+// The shared map for the student/faculty, guard and admin Campus Parking pages. It draws the campus
+// outline, sections A–E (coloured by status, with "x free"), the gates, a section list and a legend.
 //
-//   sections   GET /api/parking/map -> sections, then each `sections` event from /api/parking/live
-//   state      'sample' | 'loading' | 'live' | 'reconnecting' | 'error'
+//   campus     map settings from GET /api/parking/map -> map (name, fitBounds, boundary, attribution).
+//              Falls back to the copy in data/campusMap.js while it loads.
+//   sections   GET /api/parking/map -> sections, updated from /api/parking/live (see hooks/useParkingMap)
+//   gates      GET /api/parking/map -> gates
+//   state      'loading' | 'live' | 'reconnecting' | 'error'
 //   updatedAt  the `updatedAt` of the latest live event
-//   children   optional: the MapLibre <div> later. It fills the same frame, so the layout stays.
-//
-// Until then the frame draws a light outline preview of the campus from the same coordinates.
+//   children   optional: a MapLibre <div> later. It fills the same frame, so the layout stays.
 
 const ASPECT_LAT = 13.6309 // campus latitude: corrects longitude so shapes aren't stretched
 const LNG_SCALE = Math.cos((ASPECT_LAT * Math.PI) / 180)
@@ -45,6 +45,7 @@ function stateLabel(state, updatedAt) {
 }
 
 export default function CampusMapFrame({
+  campus,
   sections = [],
   gates = [],
   landmarks = [],
@@ -56,7 +57,8 @@ export default function CampusMapFrame({
   listLabel = 'Parking Sections',
   children,
 }) {
-  const { xy, viewW, viewH } = useMemo(() => projection(CAMPUS.fitBounds), [])
+  const shape = campus?.boundary ? campus : CAMPUS
+  const { xy, viewW, viewH } = useMemo(() => projection(shape.fitBounds), [shape.fitBounds])
   const select = (code) => onSelect?.(code === selectedCode ? null : code)
   const busy = state === 'loading'
 
@@ -74,9 +76,9 @@ export default function CampusMapFrame({
             className="cmf-svg"
             viewBox={`0 0 ${viewW.toFixed(0)} ${viewH.toFixed(0)}`}
             role="img"
-            aria-label={`Map of ${CAMPUS.name} showing parking sections ${sections.map((s) => s.code).join(', ')}`}
+            aria-label={`Map of ${shape.name} showing parking sections ${sections.map((s) => s.code).join(', ')}`}
           >
-            <polygon className="cmf-campus" points={points(CAMPUS.boundary, xy)} />
+            <polygon className="cmf-campus" points={points(shape.boundary, xy)} />
 
             {landmarks.map((l) => {
               const [x, y] = xy(l.location)
@@ -122,7 +124,9 @@ export default function CampusMapFrame({
           </div>
         )}
 
-        <figcaption className="cmf-credit">{CAMPUS.attribution}</figcaption>
+        {/* The SVG preview draws only OpenStreetMap outlines (no OpenFreeMap tiles), so it credits OSM.
+            When a MapLibre map is passed as children, credit the API's map.attribution instead. */}
+        <figcaption className="cmf-credit">{children ? shape.attribution : CAMPUS.attribution}</figcaption>
       </figure>
 
       <div className="cmf-side">

@@ -1,33 +1,68 @@
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
 import CampusMapFrame from "../../../components/map/CampusMapFrame";
-import { GATES, LANDMARKS, ruleLabel, sampleSections } from "../../../data/campusMap";
+import { listCurrentParking } from "../../../api";
+import { LANDMARKS, ruleLabel } from "../../../data/campusMap";
+import useParkingMap from "../../../hooks/useParkingMap";
+import { capitalize, formatDateTime, formatDuration } from "../../../utils";
 import "./AdminCampusParking.css";
 
-// TEMPLATE: sample counts until the map API is connected.
-// To connect: GET /api/parking/map (shapes + counts), GET /api/parking/live (live counts),
-// and GET /api/parking/current?parkingAreaId=<id> for the vehicle table (admin only).
-const SECTIONS = sampleSections();
-
 const COLUMNS = ["Plate", "Owner", "Role", "Entered", "Parked for"];
+const PAGE_LIMIT = 100; // API maximum per page
+
+// Cars parked in one section right now: GET /api/parking/current?parkingAreaId=… for each of
+// the section's areas (admin only). Reloads when the live counts change (`version`).
+function useParkedCars(section, version) {
+  const [result, setResult] = useState({ key: null, records: [], error: "" });
+  const areaIds = (section?.areas ?? []).map((a) => a.id);
+  const key = section ? `${section.code}:${areaIds.join(",")}` : null;
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    const ids = key.split(":")[1].split(",").filter(Boolean);
+    Promise.all(ids.map((parkingAreaId) =>
+      listCurrentParking({ parkingAreaId, limit: PAGE_LIMIT, sort: "enteredAt", order: "asc" }, controller.signal)))
+      .then((pages) => setResult({ key, records: pages.flatMap((p) => p.records), error: "" }))
+      .catch((err) => err.name !== "AbortError" && setResult({ key, records: [], error: err.message }));
+    return () => controller.abort();
+  }, [key, version]);
+
+  const loading = Boolean(key) && result.key !== key;
+  return { records: loading ? [] : result.records, error: loading ? "" : result.error, loading };
+}
 
 export default function AdminCampusParking() {
+  const { map, sections, gates, updatedAt, state, retry } = useParkingMap();
+
   // The selected section is kept in the URL (?section=A), so it can be bookmarked and shared.
   const [searchParams, setSearchParams] = useSearchParams();
-  const selected = SECTIONS.find((s) => s.code === searchParams.get("section")?.toUpperCase());
+  const selected = sections.find((s) => s.code === searchParams.get("section")?.toUpperCase());
   const selectedCode = selected?.code ?? null;
   const setSelectedCode = (code) => setSearchParams(code ? { section: code } : {});
 
-  const capacity = SECTIONS.reduce((sum, s) => sum + s.capacity, 0);
-  const occupied = SECTIONS.reduce((sum, s) => sum + s.occupied, 0);
-  const fullCount = SECTIONS.filter((s) => s.status === "full").length;
+  // Refresh the table only when this section's count changes, not on every live event.
+  const { records, error, loading } = useParkedCars(selected, selected?.occupied);
+
+  const ready = state === "live" || state === "reconnecting";
+  const capacity = sections.reduce((sum, s) => sum + s.capacity, 0);
+  const occupied = sections.reduce((sum, s) => sum + s.occupied, 0);
+  const fullCount = sections.filter((s) => s.status === "full").length;
+  const show = (v) => (ready ? v : "–");
 
   const summary = [
-    { label: "Total spaces", value: capacity },
-    { label: "Cars parked", value: occupied },
-    { label: "Free spaces", value: Math.max(0, capacity - occupied), tone: "free" },
-    { label: "Sections full", value: `${fullCount} of ${SECTIONS.length}`, tone: fullCount ? "full" : undefined },
+    { label: "Total spaces", value: show(capacity) },
+    { label: "Cars parked", value: show(occupied) },
+    { label: "Free spaces", value: show(Math.max(0, capacity - occupied)), tone: "free" },
+    { label: "Sections full", value: show(`${fullCount} of ${sections.length}`), tone: fullCount ? "full" : undefined },
   ];
+
+  let tableMessage = "No section selected.";
+  if (selected && loading) tableMessage = "Loading…";
+  else if (selected && error) tableMessage = error;
+  else if (selected && (selected.areas ?? []).length === 0) tableMessage = "This section has no active parking area yet.";
+  else if (selected && records.length === 0) tableMessage = "No cars are parked in this section right now.";
 
   return (
     <AdminLayout pageClass="page-parking">
@@ -51,12 +86,15 @@ export default function AdminCampusParking() {
           <p>Select a section to see the cars parked there</p>
         </div>
         <CampusMapFrame
-          sections={SECTIONS}
-          gates={GATES}
+          campus={map}
+          sections={sections}
+          gates={gates}
           landmarks={LANDMARKS}
           selectedCode={selectedCode}
           onSelect={setSelectedCode}
-          state="sample"
+          state={state}
+          updatedAt={updatedAt}
+          onRetry={retry}
           listLabel="Sections"
         />
       </section>
@@ -74,18 +112,28 @@ export default function AdminCampusParking() {
             </p>
           </div>
           <div className="parking-table-wrap">
-            <table className="parking-table">
+            <table className="parking-table" aria-busy={loading}>
               <thead>
                 <tr>{COLUMNS.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colSpan={COLUMNS.length} className="parking-empty">
-                    {selected
-                      ? "The list of parked cars appears here once the parking API is connected."
-                      : "No section selected."}
-                  </td>
-                </tr>
+                {records.length > 0 ? (
+                  records.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.vehicle?.plateNumber}</td>
+                      <td>{r.owner?.fullName}</td>
+                      <td>{capitalize(r.owner?.role)}</td>
+                      <td>{formatDateTime(r.enteredAt)}</td>
+                      <td>{formatDuration(r.durationMinutes)}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={COLUMNS.length} className="parking-empty" role={error ? "alert" : undefined}>
+                      {tableMessage}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -97,7 +145,7 @@ export default function AdminCampusParking() {
             <p>Guards scan stickers here</p>
           </div>
           <ul className="parking-gates">
-            {GATES.map((g) => (
+            {gates.map((g) => (
               <li key={g.code}>
                 <span className="parking-gate-code" aria-hidden="true">{g.code}</span>
                 <span>

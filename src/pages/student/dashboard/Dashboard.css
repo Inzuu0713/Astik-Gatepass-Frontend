@@ -141,6 +141,20 @@
   font-size: 14px;
 }
 
+.dash-status-approved { background: #1b7a43; }
+.dash-status-rejected { background: #b4232f; }
+.dash-status-expired { background: #5f6e85; }
+
+.dash-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fdeef0;
+  color: #a3202b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .dash-card .dash-empty {
   margin: 20px 0 0;
   color: #5f6e85;

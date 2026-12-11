@@ -1,13 +1,22 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
+import ReviewDialog from "../../../components/admin/ReviewDialog";
 import { useAuth } from "../../../context/AuthContext";
-import { getApplicants, updateApplicantStatus } from "../../../api";
-import { capitalize } from "../../../utils";
+import { getApplicationCounts, listApplications } from "../../../api";
+import { APPLICATION_STATUS, capitalize, missingDocuments, splitDateTime } from "../../../utils";
 import "./AdminApplicants.css";
 
-const FILTERS = ["All", "Student", "Faculty"];
+// Filter tab -> applicantRole sent to GET /api/sticker-applications
+const FILTERS = [
+  { label: "All", role: undefined },
+  { label: "Student", role: "student" },
+  { label: "Faculty", role: "faculty" },
+];
 const AVATAR_TONES = ["blue", "purple", "green", "orange"];
+const PAGE_SIZE = 20;
+// Same characters the API accepts in ?q= (backend SEARCH_TEXT_PATTERN)
+const SEARCH_ALLOWED = /^[\p{L}\p{N} @.'_-]*$/u;
 
 const Svg = ({ children, size = 15 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -37,65 +46,87 @@ function toneFor(name = "") {
   return AVATAR_TONES[sum % AVATAR_TONES.length];
 }
 
-function splitDateTime(value) {
-  if (!value) return { date: "—", time: "" };
-  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
-    const d = new Date(value);
-    if (!Number.isNaN(d.getTime())) {
-      return {
-        date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-        time: d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-      };
-    }
-  }
-  const [date, ...rest] = String(value).split(",");
-  const time = rest.join(",").trim().replace(/(\d)(am|pm)$/i, (_, n, p) => `${n} ${p.toUpperCase()}`);
-  return { date: date.trim(), time };
-}
+// Total for one filter, read from the list's pagination (limit=1 keeps the reply tiny).
+const countFor = (query) => listApplications({ ...query, limit: 1 }).then((d) => d.pagination.total);
 
 export default function AdminApplicants() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [applicants, setApplicants] = useState([]);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("All");
-  const [loading, setLoading] = useState(true);
+  const [applications, setApplications] = useState([]);
+  const [pagination, setPagination] = useState(null);
+  const [counts, setCounts] = useState({});
+  // Filter, search and page live in the URL (?type=faculty&q=reyes&page=2): deep-linkable, and Back works.
+  const [params, setParams] = useSearchParams();
+  const filter = FILTERS.find((f) => f.role === params.get("type"))?.label ?? "All";
+  const search = params.get("q") ?? ""; // the query actually sent
+  const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
+  const [query, setQuery] = useState(search); // what is typed; sent 300 ms after typing stops
+  const update = useCallback(
+    (changes) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [k, v] of Object.entries(changes)) {
+            if (v === undefined || v === "" || (k === "page" && v === 1)) next.delete(k);
+            else next.set(k, String(v));
+          }
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  const setFilter = (label) => update({ type: FILTERS.find((f) => f.label === label)?.role, page: 1 });
+  const setPage = (fn) => update({ page: fn(page) });
+  const [loadedKey, setLoadedKey] = useState(null); // which request the table shows
   const [error, setError] = useState("");
-  const [busyId, setBusyId] = useState(null);
+  const [review, setReview] = useState(null); // { mode: 'approve' | 'reject', application }
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const role = FILTERS.find((f) => f.label === filter)?.role;
+  const requestKey = `${role}|${search}|${page}|${reloadKey}`;
+  const loading = loadedKey !== requestKey;
+  const searchInvalid = !SEARCH_ALLOWED.test(query);
 
   useEffect(() => {
-    getApplicants()
-      .then(setApplicants)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    const t = setTimeout(() => {
+      const q = query.trim();
+      if (SEARCH_ALLOWED.test(query) && q !== search) update({ q, page: 1 });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query, search, update]);
+
+  // The current page of applications.
+  useEffect(() => {
+    const controller = new AbortController();
+    listApplications(
+      { applicantRole: role, q: search || undefined, page, limit: PAGE_SIZE, sort: "createdAt", order: "desc" },
+      controller.signal,
+    )
+      .then((d) => {
+        setApplications(d.applications);
+        setPagination(d.pagination);
+        setError("");
+      })
+      .catch((err) => err.name !== "AbortError" && setError(err.message))
+      .finally(() => !controller.signal.aborted && setLoadedKey(requestKey));
+    return () => controller.abort();
+  }, [role, search, page, requestKey]);
+
+  // Counts for the filter tabs and the "awaiting review" note.
+  const loadCounts = useCallback(() => {
+    // Status counts come from one request; the per-role totals still need a (1-row) list request each.
+    Promise.all([getApplicationCounts(), countFor({ applicantRole: "student" }), countFor({ applicantRole: "faculty" })])
+      .then(([byStatus, Student, Faculty]) => setCounts({ All: byStatus.total, Student, Faculty, pending: byStatus.pending }))
+      .catch(() => {});
   }, []);
+  useEffect(loadCounts, [loadCounts, reloadKey]);
 
-  async function decide(id, status) {
-    setBusyId(id);
-    setError("");
-    try {
-      const updated = await updateApplicantStatus(id, status);
-      setApplicants((list) => list.map((a) => (a._id === id ? { ...a, ...updated } : a)));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusyId(null);
-    }
+  function handleReviewed(updated) {
+    setApplications((list) => list.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)));
+    setReview(null);
+    loadCounts();
   }
-
-  const counts = {
-    All: applicants.length,
-    Student: applicants.filter((a) => capitalize(a.affiliation) === "Student").length,
-    Faculty: applicants.filter((a) => capitalize(a.affiliation) === "Faculty").length,
-  };
-
-  const q = query.trim().toLowerCase();
-  const visible = applicants.filter((a) => {
-    const matchesName = (a.name || "").toLowerCase().includes(q);
-    const matchesType = filter === "All" || capitalize(a.affiliation) === filter;
-    return matchesName && matchesType;
-  });
-  const awaiting = applicants.filter((a) => a.status === "pending").length;
 
   return (
     <AdminLayout pageClass="page-applicants">
@@ -107,40 +138,53 @@ export default function AdminApplicants() {
 
         <div className="profile">
           <div className="profile-text">
-            <strong>{user?.name || "Name"}</strong>
+            <strong>{user?.fullName || "Administrator"}</strong>
             <span>Administrator</span>
           </div>
           <div className="avatar"><UserIcon /></div>
         </div>
       </header>
 
-      {error && <p className="status-msg error">{error}</p>}
+      {error && (
+        <p className="status-msg error" role="alert">
+          {error}{" "}
+          <button type="button" className="retry-link" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>
+        </p>
+      )}
 
       <section className="table-card">
         <div className="toolbar">
           <div className="search">
             <SearchIcon />
             <input
-              type="text"
-              placeholder="Search applicants"
+              type="search"
+              name="q"
+              placeholder="Search name, ID, plate or sticker…"
               aria-label="Search applicants"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={100}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-invalid={searchInvalid}
+              aria-describedby={searchInvalid ? "search-hint" : undefined}
             />
+            {searchInvalid && (
+              <p id="search-hint" className="search-hint">Use letters, numbers, spaces and @ . ' _ - only.</p>
+            )}
           </div>
 
-          <div className="filters" role="tablist" aria-label="Filter by type">
-            {FILTERS.map((f) => (
+          <div className="filters" role="group" aria-label="Filter by type">
+            {FILTERS.map(({ label }) => (
               <button
-                key={f}
+                key={label}
                 type="button"
-                role="tab"
-                aria-selected={filter === f}
-                className={`filter ${filter === f ? "active" : ""}`}
-                onClick={() => setFilter(f)}
+                aria-pressed={filter === label}
+                className={`filter ${filter === label ? "active" : ""}`}
+                onClick={() => setFilter(label)}
               >
-                {f}
-                <span className="count">{counts[f]}</span>
+                {label}
+                <span className="count">{counts[label] ?? "–"}</span>
               </button>
             ))}
           </div>
@@ -155,20 +199,33 @@ export default function AdminApplicants() {
             <div className="right">ACTIONS</div>
           </div>
 
-          {loading && <p className="status-msg">Loading…</p>}
-          {!loading && visible.length === 0 && (
-            <p className="empty">No applicants found.</p>
+          {loading && applications.length === 0 && <p className="status-msg" role="status">Loading…</p>}
+          {!loading && applications.length === 0 && (
+            <p className="empty">{search || role ? "No applicants match this search." : "No applicants yet."}</p>
           )}
 
-          {visible.map((a) => {
-            const locked = a.status !== "pending" || busyId === a._id;
-            const { date, time } = splitDateTime(a.appliedAt || a.createdAt);
-            const type = capitalize(a.affiliation);
+          {applications.map((a) => {
+            const name = a.applicant?.fullName ?? "Unknown applicant";
+            const locked = a.status !== "pending";
+            // Approval needs all 4 documents and, for faculty, a confirmed role (the API refuses otherwise).
+            const missing = missingDocuments(a).length;
+            const approveBlock = locked
+              ? ""
+              : missing
+                ? `${missing} of 4 documents missing`
+                : a.applicant && !a.applicant.roleVerified
+                  ? "Faculty role not confirmed yet"
+                  : "";
+            const { date, time } = splitDateTime(a.createdAt);
+            const type = capitalize(a.applicant?.role);
             return (
-              <div className="row body" key={a._id}>
+              <div className="row body" key={a.id}>
                 <div className="person">
-                  <span className={`initials ${toneFor(a.name)}`}>{initials(a.name)}</span>
-                  <span className="person-name">{a.name}</span>
+                  <span className={`initials ${toneFor(name)}`} aria-hidden="true">{initials(name)}</span>
+                  <span className="person-name">
+                    {name}
+                    <small className="person-plate">{a.vehicle?.plateNumber}</small>
+                  </span>
                 </div>
 
                 <div className="submitted">
@@ -177,16 +234,19 @@ export default function AdminApplicants() {
                 </div>
 
                 <div><span className={`pill type-${type.toLowerCase()}`}>{type}</span></div>
-                <div><span className={`pill status-${a.status}`}>{capitalize(a.status)}</span></div>
+                <div>
+                  <span className={`pill status-${a.status}`}>{APPLICATION_STATUS[a.status] ?? a.status}</span>
+                  {approveBlock && <small className="row-note">{approveBlock}</small>}
+                </div>
 
                 <div className="actions">
-                  <button type="button" className="btn approve" disabled={locked} onClick={() => decide(a._id, "approved")}>
+                  <button type="button" className="btn approve" disabled={locked || Boolean(approveBlock)} title={approveBlock || undefined} aria-label={approveBlock ? `Approve ${name} (unavailable: ${approveBlock})` : `Approve ${name}`} onClick={() => setReview({ mode: "approve", application: a })}>
                     <CheckIcon />Approve
                   </button>
-                  <button type="button" className="btn reject" disabled={locked} onClick={() => decide(a._id, "rejected")}>
+                  <button type="button" className="btn reject" disabled={locked} aria-label={`Reject ${name}`} onClick={() => setReview({ mode: "reject", application: a })}>
                     <XIcon />Reject
                   </button>
-                  <button type="button" className="btn view" onClick={() => navigate(`/admin/applicants/${a._id}`)}>
+                  <button type="button" className="btn view" aria-label={`View ${name}`} onClick={() => navigate(`/admin/applicants/${a.id}`)}>
                     <EyeIcon />View
                   </button>
                 </div>
@@ -196,10 +256,30 @@ export default function AdminApplicants() {
         </div>
 
         <footer className="table-foot">
-          <span>Showing {visible.length} of {applicants.length} applicants</span>
-          <span className="awaiting"><i />{awaiting} awaiting review</span>
+          <span>
+            {pagination
+              ? `Showing ${applications.length} of ${pagination.total} applicants`
+              : "Showing 0 applicants"}
+          </span>
+          {pagination && pagination.totalPages > 1 && (
+            <span className="pager">
+              <button type="button" className="btn view" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>Previous</button>
+              <span>Page {pagination.page} of {pagination.totalPages}</span>
+              <button type="button" className="btn view" disabled={page >= pagination.totalPages || loading} onClick={() => setPage((p) => p + 1)}>Next</button>
+            </span>
+          )}
+          <span className="awaiting"><i aria-hidden="true" />{counts.pending ?? "–"} awaiting review</span>
         </footer>
       </section>
+
+      {review && (
+        <ReviewDialog
+          mode={review.mode}
+          application={review.application}
+          onClose={() => setReview(null)}
+          onDone={handleReviewed}
+        />
+      )}
     </AdminLayout>
   );
 }

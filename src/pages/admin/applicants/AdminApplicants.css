@@ -87,7 +87,7 @@
   transition: filter 0.15s, background 0.15s, transform 0.05s;
 }
 .page-applicants .btn:active:not(:disabled) { transform: translateY(1px); }
-.page-applicants .btn.approve { color: #fff; background: #1b8a47; border: 1px solid #1b8a47; }
+.page-applicants .btn.approve { color: #fff; background: #1b7a43; border: 1px solid #1b7a43; }
 .page-applicants .btn.approve:hover:not(:disabled) { filter: brightness(1.1); }
 .page-applicants .btn.reject { color: #d32f3c; background: #fff; border: 1px solid #f0b5ba; }
 .page-applicants .btn.reject:hover:not(:disabled) { background: #fdeef0; }
@@ -104,9 +104,28 @@
 .page-applicants .awaiting { display: inline-flex; align-items: center; gap: 8px; }
 .page-applicants .awaiting i { width: 8px; height: 8px; background: #f59e0b; border-radius: 50%; }
 
+.page-applicants .person-plate { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #6c788c; font-variant-numeric: tabular-nums; }
+.page-applicants .pill.status-expired { color: #4a5568; background: #e8ecf2; }
+.page-applicants .pager { display: inline-flex; align-items: center; gap: 10px; }
+.page-applicants .pager .btn { height: 34px; padding: 0 12px; }
+.page-applicants .search-hint { position: absolute; top: 100%; left: 18px; margin: 4px 0 0; font-size: 12px; color: #b4232f; }
+.page-applicants .search input::-webkit-search-cancel-button { cursor: pointer; }
+.page-applicants .filter:focus-visible,
+.page-applicants .btn:focus-visible,
+.retry-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.retry-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
 @media (max-width: 900px) {
   .page-applicants h1 { font-size: 28px; }
   .page-applicants .toolbar { padding: 16px; }
   .page-applicants .row { padding: 0 16px; }
-  .page-applicants .table-foot { padding: 14px 16px; }
+  .page-applicants .table-foot { padding: 14px 16px; flex-wrap: wrap; }
+}
+/* Why a pending application can't be approved yet (shown under its status, visible on touch screens too) */
+.row-note {
+  display: block;
+  margin-top: 4px;
+  color: #7a1d26;
+  font-size: 12px;
+  line-height: 1.3;
 }

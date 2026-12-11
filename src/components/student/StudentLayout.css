@@ -113,6 +113,20 @@
   filter: brightness(1.12);
 }
 
+/* Sign Out is a <button> (it calls POST /api/auth/logout), so reset button defaults. */
+button.sidebar-signout {
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sidebar-signout:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .student-main {
   min-width: 0;
   padding: 92px 24px 48px;

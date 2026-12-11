@@ -1,0 +1,257 @@
+/* Hallmark · component: dialog (approve / reject) · genre: editorial · theme: existing app tokens (index.css)
+ * states: default · hover · focus · active · disabled · loading · error · success (dialog closes, row updates)
+ * contrast: pass (white on #1b7a43 5.4:1 · on --red 5.7:1 · body text #2d3e5c on #fff 10.7:1)
+ */
+
+.rd {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(10, 31, 74, 0.28);
+  overscroll-behavior: contain;
+}
+
+.rd::backdrop {
+  background: rgba(10, 31, 74, 0.45);
+}
+
+.rd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.rd-title {
+  margin: 0;
+  color: var(--heading);
+  font-size: 20px;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.rd-subtitle {
+  margin: -10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.rd-plate {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rd-field label {
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rd-optional {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.rd-field input,
+.rd-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+}
+
+.rd-field input {
+  height: 46px;
+}
+
+.rd-field textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.rd-field input:focus-visible,
+.rd-field textarea:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.rd-field [aria-invalid='true'] {
+  border-color: #b4232f;
+}
+
+.rd-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.rd-field-error,
+.rd-error {
+  margin: 0;
+  color: #b4232f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rd-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdeef0;
+}
+
+.rd-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.rd-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.15s, background-color 0.15s;
+}
+
+.rd-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.rd-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.rd-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rd-btn-cancel {
+  border-color: var(--border);
+  background: #fff;
+  color: var(--heading);
+}
+
+.rd-btn-approve {
+  background: #1b7a43;
+  color: #fff;
+}
+
+.rd-btn-reject {
+  background: var(--red);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .rd-btn-cancel:hover:not(:disabled) { background: #f1f5fb; }
+  .rd-btn-approve:hover:not(:disabled),
+  .rd-btn-reject:hover:not(:disabled) { filter: brightness(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-btn { transition: none; }
+  .rd-btn:active:not(:disabled) { transform: none; }
+}
+
+@media (max-width: 420px) {
+  .rd-form { padding: 20px 16px; }
+  .rd-actions { flex-direction: column-reverse; }
+  .rd-btn { width: 100%; }
+}
+
+/* Allowed entry days: 7 toggle chips (real checkboxes, so keyboard and screen readers work) */
+.rd-days {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.rd-days legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rd-day-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rd-day {
+  position: relative;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rd-field .rd-day input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.rd-day input + span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  user-select: none;
+}
+
+.rd-day input:checked + span {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .rd-day:hover input:not(:checked) + span {
+    border-color: var(--primary);
+    background: #eef3fb;
+  }
+}
+
+.rd-day input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

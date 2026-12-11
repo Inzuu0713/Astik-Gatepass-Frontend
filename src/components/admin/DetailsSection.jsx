@@ -1,3 +1,5 @@
+import { DOCUMENTS, formatBytes } from "../../utils";
+
 const NONE = "—";
 
 export function InfoSection({ title, fields }) {
@@ -16,38 +18,25 @@ export function InfoSection({ title, fields }) {
   );
 }
 
-const REQUIREMENTS = [
-  { key: "driversLicense", title: "Driver's License" },
-  { key: "officialReceipt", title: "Official Receipt" },
-  { key: "schoolId", title: "School ID" },
-  { key: "certificateOfRegistration", title: "Certificate of Registration" },
-];
-
-function noFile(e) {
-  e.preventDefault();
-  alert("No file has been uploaded for this requirement yet.");
-}
-
+// application.requirements (backend): { driversLicense: { url, mimeType, sizeBytes, uploadedAt } | null, … }
+// The API always sends documents as a download (never shown inside the page), so there is one link.
 export function RequirementsSection({ requirements = {} }) {
   return (
     <section className="block">
       <h2>Uploaded Requirements</h2>
       <div className="grid">
-        {REQUIREMENTS.map(({ key, title }) => {
-          const url = requirements[key];
+        {DOCUMENTS.map(({ type, label }) => {
+          const doc = requirements?.[type];
           return (
-            <div className="item" key={key}>
-              <span className="req-title">{title}</span>
-              {url ? (
-                <>
-                  <a className="req-link" href={url} target="_blank" rel="noreferrer">[View]</a>
-                  <a className="req-link" href={url} download>[Download]</a>
-                </>
+            <div className="item" key={type}>
+              <span className="req-title">{label}</span>
+              {doc ? (
+                <a className="req-link" href={doc.url} download>
+                  Download<span className="sr-only"> {label}</span>
+                  {doc.sizeBytes ? ` (${formatBytes(doc.sizeBytes)})` : ""}
+                </a>
               ) : (
-                <>
-                  <a className="req-link" href="#" onClick={noFile}>[View]</a>
-                  <a className="req-link" href="#" onClick={noFile}>[Download]</a>
-                </>
+                <span className="req-missing">Not uploaded yet</span>
               )}
             </div>
           );

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
-import { getApplicants } from "../../../api";
-import { capitalize } from "../../../utils";
+import { listApplications } from "../../../api";
+import { capitalize, formatDate } from "../../../utils";
 import "./AdminRecords.css";
 
 const AVATARS = ["av-blue", "av-violet", "av-teal", "av-orange"];
@@ -15,27 +15,47 @@ function getInitials(name = "") {
 
 export default function AdminRecords() {
   const navigate = useNavigate();
-  const [records, setRecords] = useState([]);
+  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState(""); // sent 300 ms after typing stops
   const [category, setCategory] = useState("Category");
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState(null); // which request the table shows
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getApplicants({ status: "approved" })
-      .then(setRecords)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+    const t = setTimeout(() => setSearch(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
 
-  const q = query.trim().toLowerCase();
-  const rows = records.filter((a) => {
-    const matchesName = a.name.toLowerCase().includes(q);
-    const matchesType = category === "Category" || capitalize(a.affiliation) === category;
-    return matchesName && matchesType;
-  });
+  const requestKey = `${search}|${category}`;
+  const loading = loadedKey !== requestKey;
 
-  const isFiltered = records.length > 0 && rows.length === 0;
+  // Records = approved (valid) stickers: GET /api/sticker-applications?status=approved
+  useEffect(() => {
+    const controller = new AbortController();
+    listApplications(
+      {
+        status: "approved",
+        applicantRole: category === "Category" ? undefined : category.toLowerCase(),
+        q: search || undefined,
+        limit: 100,
+        sort: "reviewedAt",
+        order: "desc",
+      },
+      controller.signal,
+    )
+      .then((d) => {
+        setRows(d.applications);
+        setTotal(d.pagination.total);
+        setError("");
+      })
+      .catch((err) => err.name !== "AbortError" && setError(err.message))
+      .finally(() => !controller.signal.aborted && setLoadedKey(requestKey));
+    return () => controller.abort();
+  }, [search, category, requestKey]);
+
+  const isFiltered = Boolean(search) || category !== "Category";
 
   return (
     <AdminLayout pageClass="page-records">
@@ -53,7 +73,10 @@ export default function AdminRecords() {
             </svg>
             <input
               type="text"
-              placeholder="Search records"
+              placeholder="Search name, plate or sticker…"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={100}
               aria-label="Search records"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -80,7 +103,7 @@ export default function AdminRecords() {
           </div>
         </div>
 
-        {error && <p className="status-msg error">{error}</p>}
+        {error && <p className="status-msg error" role="alert">{error}</p>}
 
         <div className="table-scroll">
           <div className="table">
@@ -91,24 +114,31 @@ export default function AdminRecords() {
               <span className="end">Details</span>
             </div>
 
-            {loading && <p className="status-msg">Loading…</p>}
+            {loading && rows.length === 0 && <p className="status-msg" role="status">Loading…</p>}
 
-            {rows.map((a, i) => (
-              <div className="tr record" key={a._id}>
+            {rows.map((a, i) => {
+              const name = a.applicant?.fullName ?? "Unknown";
+              return (
+              <div className="tr record" key={a.id}>
                 <div className="who">
-                  <span className={`avatar ${AVATARS[i % AVATARS.length]}`}>{getInitials(a.name)}</span>
-                  <span className="name">{a.name}</span>
+                  <span className={`avatar ${AVATARS[i % AVATARS.length]}`} aria-hidden="true">{getInitials(name)}</span>
+                  <span className="name">
+                    {name}
+                    <small className="record-sub">
+                      {a.vehicle?.plateNumber} · Sticker {a.stickerNumber} · until {formatDate(a.expiresAt)}
+                    </small>
+                  </span>
                 </div>
                 <div>
-                  <span className={`pill ${String(a.affiliation).toLowerCase() === "faculty" ? "faculty" : "student"}`}>
-                    {capitalize(a.affiliation)}
+                  <span className={`pill ${a.applicant?.role === "faculty" ? "faculty" : "student"}`}>
+                    {capitalize(a.applicant?.role)}
                   </span>
                 </div>
                 <div>
                   <span className="pill cleared">Cleared</span>
                 </div>
                 <div className="end">
-                  <button className="view" aria-label={`View ${a.name}`} onClick={() => navigate(`/admin/records/${a._id}`)}>
+                  <button type="button" className="view" aria-label={`View ${name}`} onClick={() => navigate(`/admin/records/${a.id}`)}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                       <circle cx="12" cy="12" r="3" />
@@ -117,7 +147,8 @@ export default function AdminRecords() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
 
             {!loading && rows.length === 0 && (
               <div className="empty">
@@ -138,9 +169,9 @@ export default function AdminRecords() {
           </div>
         </div>
 
-        {!loading && records.length > 0 && (
+        {!loading && total > 0 && (
           <div className="foot">
-            <span>Showing {rows.length} of {records.length} records</span>
+            <span>Showing {rows.length} of {total} records</span>
           </div>
         )}
       </section>

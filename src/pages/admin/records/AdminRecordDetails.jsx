@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
 import { InfoSection, RequirementsSection } from "../../../components/admin/DetailsSection";
-import { getApplicant } from "../../../api";
-import { capitalize } from "../../../utils";
+import { getApplication, stickerQrUrl } from "../../../api";
+import { VEHICLE_TYPE_LABEL, capitalize, formatAllowedDays, formatDate, localMobile, makeModel } from "../../../utils";
 import "./AdminRecordDetails.css";
 
 function getInitials(name = "") {
@@ -12,21 +12,29 @@ function getInitials(name = "") {
   return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
 }
 
+// One approved sticker: GET /api/sticker-applications/:id (the admin view includes the applicant's details).
 export default function AdminRecordDetails() {
   const { id } = useParams();
-  const [applicant, setApplicant] = useState(null);
+  const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setLoading(true);
-    getApplicant(id)
-      .then(setApplicant)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    getApplication(id)
+      .then((app) => !cancelled && setApplication(app))
+      .catch((err) => !cancelled && setError(err.message))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  const isStudent = String(applicant?.affiliation).toLowerCase() === "student";
+  const applicant = application?.applicant;
+  const vehicle = application?.vehicle;
+  const name = applicant?.fullName ?? "Applicant";
+  const isStudent = applicant?.role === "student";
+  const approved = application?.status === "approved";
 
   return (
     <AdminLayout pageClass="record-details-page">
@@ -38,72 +46,89 @@ export default function AdminRecordDetails() {
       </Link>
 
       <header className="person">
-        <div className="avatar">{applicant ? getInitials(applicant.name) : ""}</div>
+        <div className="avatar" aria-hidden="true">{application ? getInitials(name) : ""}</div>
         <div className="person-text">
-          <strong>{applicant ? applicant.name : "Applicant"}</strong>
+          <strong>{name}</strong>
           <div className="person-meta">
-            {applicant?.affiliation && (
-              <span className={`pill ${isStudent ? "student" : "faculty"}`}>
-                {capitalize(applicant.affiliation)}
-              </span>
+            {applicant?.role && (
+              <span className={`pill ${isStudent ? "student" : "faculty"}`}>{capitalize(applicant.role)}</span>
             )}
             <span>Approved gate pass record</span>
           </div>
         </div>
-        {applicant && <span className="status-pill">Cleared for entry</span>}
+        {application && (
+          <span className="status-pill">{approved ? "Cleared for entry" : capitalize(application.status)}</span>
+        )}
       </header>
 
-      {loading && <p className="status-msg">Loading…</p>}
-      {error && <p className="status-msg error">{error}</p>}
+      {loading && <p className="status-msg" role="status">Loading…</p>}
+      {error && <p className="status-msg error" role="alert">{error}</p>}
 
-      {applicant && (
+      {application && (
         <div className="details-layout">
           <div className="col-main">
             <InfoSection
               title="Applicant Information"
               fields={[
-                { label: "Name", value: applicant.name },
-                { label: "ID Number", value: applicant.idNumber },
-                { label: "Email", value: applicant.email, link: true },
-                { label: "Course", value: applicant.course },
-                { label: "Contact No.", value: applicant.contact },
-                { label: "Affiliation", value: applicant.affiliation },
+                { label: "Name", value: name },
+                { label: "ID Number", value: applicant?.schoolId },
+                { label: "Email", value: applicant?.email, link: true },
+                ...(isStudent
+                  ? [
+                      { label: "Program", value: applicant?.program },
+                      { label: "Year Level", value: applicant?.yearLevel },
+                    ]
+                  : [
+                      { label: "Department", value: applicant?.department },
+                      { label: "Position", value: applicant?.position },
+                    ]),
+                { label: "Contact No.", value: localMobile(applicant?.contactNumber) },
+                { label: "License No.", value: applicant?.licenseNumber },
+                { label: "Affiliation", value: capitalize(applicant?.role) },
               ]}
             />
 
             <InfoSection
               title="Vehicle Information"
               fields={[
-                { label: "Vehicle Type", value: applicant.vehicleType },
-                { label: "Brand", value: applicant.brand },
-                { label: "Plate No.", value: applicant.plateNo },
-                { label: "Sticker restriction", value: applicant.stickerRestriction },
+                { label: "Vehicle Type", value: VEHICLE_TYPE_LABEL[vehicle?.type] ?? vehicle?.type },
+                { label: "Brand", value: makeModel(vehicle) },
+                { label: "Plate No.", value: vehicle?.plateNumber },
+                { label: "Color", value: vehicle?.color },
               ]}
             />
           </div>
 
           <div className="col-side">
-            <RequirementsSection requirements={applicant.requirements} />
+            <RequirementsSection requirements={application.requirements} />
 
             <section className="block">
               <h2>Sticker details</h2>
               <div className="grid">
                 <div className="item">
+                  <span className="label">Sticker Number</span>
+                  <span className="value">{application.stickerNumber || "—"}</span>
+                </div>
+                <div className="item">
                   <span className="label">Sticker Validation</span>
-                  {applicant.stickerValidation ? (
-                    <span className="pill ok">{applicant.stickerValidation}</span>
+                  {application.expiresAt ? (
+                    <span className={`pill ${approved ? "ok" : "warn"}`}>Until {formatDate(application.expiresAt)}</span>
                   ) : (
                     <span className="value">—</span>
                   )}
                 </div>
                 <div className="item">
                   <span className="label">Sticker Restriction</span>
-                  {applicant.stickerRestriction ? (
-                    <span className="pill warn">{applicant.stickerRestriction}</span>
-                  ) : (
-                    <span className="value">—</span>
-                  )}
+                  <span className="value">{formatAllowedDays(application.allowedDays)}</span>
                 </div>
+                {approved && (
+                  <div className="item">
+                    <span className="label">QR code</span>
+                    <a className="value value-link" href={stickerQrUrl(application.id)} target="_blank" rel="noopener noreferrer">
+                      Open QR to print
+                    </a>
+                  </div>
+                )}
               </div>
             </section>
           </div>

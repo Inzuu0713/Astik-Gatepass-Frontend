@@ -273,3 +273,13 @@
   .page-records .tr,
   .page-records .foot { padding-left: 16px; padding-right: 16px; }
 }
+/* Plate, sticker number and expiry under the name (from the API). */
+.page-records .record-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6c788c;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

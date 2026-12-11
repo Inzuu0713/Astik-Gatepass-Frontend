@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { register } from '../../api.js'
 import BrandPanel from '../../components/auth/BrandPanel.jsx'
 import PasswordField from '../../components/auth/PasswordField.jsx'
 import dotActive from '../../assets/dot-active.svg'
@@ -50,6 +51,9 @@ const ROLES = {
   },
 }
 
+// Form field name -> API field name.
+const apiName = (name) => (name === 'idNumber' ? 'schoolId' : name)
+
 export default function Register({ role }) {
   const details = ROLES[role]
   const [form, setForm] = useState({
@@ -64,23 +68,62 @@ export default function Register({ role }) {
     password: '',
     confirmPassword: '',
   })
+  const navigate = useNavigate()
   const [agreed, setAgreed] = useState(false)
   const [message, setMessage] = useState('')
+  // Errors from the API, by field name (API names: schoolId is shown in the idNumber field).
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
 
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value })
+    setFieldErrors({ ...fieldErrors, [apiName(event.target.name)]: undefined })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    setMessage('')
 
     if (form.password !== form.confirmPassword) {
-      setMessage('Passwords do not match.')
+      setFieldErrors({ confirmPassword: 'Passwords do not match.' })
       return
     }
 
-    setMessage('Registration is not connected to the server yet.')
+    // POST /api/auth/register. Only this role's details are sent (the API refuses the other role's).
+    const roleDetails = Object.fromEntries(details.selects.map(({ name }) => [name, form[name]]))
+    setSubmitting(true)
+    try {
+      const { message: done } = await register({
+        role,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        schoolId: form.idNumber.trim(),
+        ...roleDetails,
+        password: form.password,
+        confirmPassword: form.confirmPassword,
+      })
+      navigate('/login', { replace: true, state: { notice: done } })
+    } catch (err) {
+      setFieldErrors(err.fieldErrors?.() ?? {})
+      setMessage(err.message)
+      setSubmitting(false)
+    }
   }
+
+  // Shows the API's message for one field, linked to its input for screen readers.
+  const errorFor = (name) => {
+    const text = fieldErrors[apiName(name)]
+    return text ? (
+      <p className="field-error" id={`${name}-error`}>
+        {text}
+      </p>
+    ) : null
+  }
+  const describe = (name) =>
+    fieldErrors[apiName(name)]
+      ? { 'aria-invalid': true, 'aria-describedby': `${name}-error` }
+      : {}
 
   return (
     <div className="auth-page">
@@ -126,8 +169,10 @@ export default function Register({ role }) {
                   required
                   value={form.firstName}
                   onChange={handleChange}
+                  {...describe('firstName')}
                 />
               </div>
+              {errorFor('firstName')}
             </div>
             <div className="field">
               <label htmlFor="lastName">Last name</label>
@@ -140,8 +185,10 @@ export default function Register({ role }) {
                   required
                   value={form.lastName}
                   onChange={handleChange}
+                  {...describe('lastName')}
                 />
               </div>
+              {errorFor('lastName')}
             </div>
           </div>
 
@@ -155,8 +202,10 @@ export default function Register({ role }) {
                 required
                 value={form.idNumber}
                 onChange={handleChange}
+                {...describe('idNumber')}
               />
             </div>
+            {errorFor('idNumber')}
           </div>
 
           <div className="field">
@@ -173,8 +222,10 @@ export default function Register({ role }) {
                 required
                 value={form.email}
                 onChange={handleChange}
+                {...describe('email')}
               />
             </div>
+            {errorFor('email')}
           </div>
 
           <div className="field-row">
@@ -188,6 +239,7 @@ export default function Register({ role }) {
                     required
                     value={form[name]}
                     onChange={handleChange}
+                    {...describe(name)}
                   >
                     <option value="" disabled hidden>
                       {placeholder}
@@ -197,6 +249,7 @@ export default function Register({ role }) {
                     ))}
                   </select>
                 </div>
+                {errorFor(name)}
               </div>
             ))}
           </div>
@@ -211,6 +264,7 @@ export default function Register({ role }) {
               title="Use at least 8 characters with a mix of letters, numbers and symbols"
               value={form.password}
               onChange={handleChange}
+              {...describe('password')}
             />
             <PasswordField
               label="Confirm password"
@@ -219,8 +273,11 @@ export default function Register({ role }) {
               autoComplete="new-password"
               value={form.confirmPassword}
               onChange={handleChange}
+              {...describe('confirmPassword')}
             />
           </div>
+          {errorFor('password')}
+          {errorFor('confirmPassword')}
 
           <p className="form-hint">
             Use at least 8 characters with a mix of letters, numbers &amp; symbols.
@@ -247,13 +304,13 @@ export default function Register({ role }) {
           </label>
 
           {message && (
-            <p className="form-message" role="status">
+            <p className="form-message form-message-error" role="alert">
               {message}
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary">
-            Create {details.name.toLowerCase()} account
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? 'Creating account…' : `Create ${details.name.toLowerCase()} account`}
           </button>
 
           <p className="register">

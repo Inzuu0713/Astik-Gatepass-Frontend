@@ -197,6 +197,39 @@
   font-size: 13px;
 }
 
+.form-message-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdeef0;
+  color: #a3202b;
+  font-weight: 600;
+}
+
+.form-message-ok {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #e5f5ec;
+  color: #1b6b3e;
+  font-weight: 600;
+}
+
+.field-error {
+  margin: 6px 0 0;
+  color: #b4232f;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .btn {
   display: flex;
   align-items: center;

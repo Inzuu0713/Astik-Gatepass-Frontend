@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useAuth } from "../../../context/AuthContext";
+import { homeFor } from "../../../utils";
+import sealImg from "../../../assets/seal.png";
 import "./AdminLogin.css";
 
 export default function AdminLogin() {
-  const { isAuthenticated, login } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // TODO(backend gap #11): "Remember me" isn't supported by the API yet (the cookie ends with the browser).
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (isAuthenticated) return <Navigate to="/admin/dashboard" replace />;
+  // Already signed in (as an admin, or as someone else who should go to their own home).
+  if (user) return <Navigate to={homeFor(user.role)} replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -26,8 +30,9 @@ export default function AdminLogin() {
 
     setSubmitting(true);
     try {
-      await login(email, password, remember);
-      navigate("/admin/dashboard", { replace: true });
+      // POST /api/auth/admin/login: only admin accounts are accepted.
+      const me = await login(email, password, "admin");
+      navigate(homeFor(me.role), { replace: true });
     } catch (err) {
       setError(err.message || "Incorrect email or password.");
       setPassword("");
@@ -39,11 +44,7 @@ export default function AdminLogin() {
     <div className="login-page">
       <main className="card">
         <div className="logo">
-          <img
-            src="https://www.adnu.edu.ph/wp-content/uploads/2014/03/AdNU-Seal-1.png"
-            alt="Ateneo de Naga University seal"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
-          />
+          <img src={sealImg} alt="Ateneo de Naga University seal" />
         </div>
 
         <p className="school">Ateneo de Naga University</p>

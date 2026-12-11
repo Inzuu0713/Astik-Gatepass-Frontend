@@ -72,6 +72,49 @@
   background: var(--red);
 }
 
+.as-status-expired {
+  background: #5f6e85;
+}
+
+.as-loading {
+  margin: 0;
+  color: #5f6e85;
+  font-size: 14px;
+}
+
+/* Rejection reason (written by the admin for the applicant) */
+.as-reason {
+  border-color: #f0b5ba;
+  background: #fff6f7;
+}
+
+.as-card .as-reason-text {
+  margin: 12px 0 16px;
+  color: #1f2e47;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Sticker QR (GET /api/sticker-applications/:id/qr) */
+.as-card.as-qr p {
+  margin-top: 8px;
+  color: #5f6e85;
+  font-size: 14px;
+}
+
+.as-qr img {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+
 /* Progress steps */
 .as-steps {
   display: grid;
@@ -117,6 +160,12 @@
 .as-step-done .as-step-marker {
   border-color: var(--primary);
   background: var(--primary);
+  color: #fff;
+}
+
+.as-step-failed .as-step-marker {
+  border-color: var(--red);
+  background: var(--red);
   color: #fff;
 }
 
@@ -200,6 +249,11 @@
 .as-req-ok {
   background: #e6f2ec;
   color: #1f7a4d;
+}
+
+.as-req-unknown {
+  background: #eef1f6;
+  color: #5f6e85;
 }
 
 .as-req-missing {
@@ -293,4 +347,84 @@
   .as-step-title {
     margin-top: 5px;
   }
+}
+
+/* Requirements: status, download link and upload button per document */
+.as-req-note {
+  margin: 8px 0 0;
+  color: #5f6e85;
+  font-size: 13px;
+}
+
+.as-requirements li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.as-req-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.as-req-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+
+.as-req-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.as-req-upload {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .as-req-upload:hover {
+    background: #eef3fb;
+  }
+
+  .as-req-link:hover {
+    color: var(--navy);
+    text-decoration-thickness: 2px;
+  }
+}
+
+.as-req-upload[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+input:focus-visible + .as-req-upload,
+.as-req-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.as-req-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }

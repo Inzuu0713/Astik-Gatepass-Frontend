@@ -188,8 +188,10 @@
   color: #fff;
   border-radius: 6px;
 }
-.page-dashboard .badge.approved { background: #34a853; }
-.page-dashboard .badge.rejected { background: #e03a44; }
+.page-dashboard .badge.approved { background: #1b7a43; }
+.page-dashboard .badge.rejected { background: var(--red); }
+.page-dashboard .badge.pending { background: #8a5a00; }
+.page-dashboard .badge.info { background: var(--primary); }
 
 @media (max-width: 900px) {
   .page-dashboard h1 { font-size: 28px; }

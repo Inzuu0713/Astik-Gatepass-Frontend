@@ -305,6 +305,17 @@
 .page-applicant-details .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .page-applicant-details .btn.approve { background: #15803d; color: #fff; border: 0; }
 .page-applicant-details .btn.reject  { background: #fff; color: #b4202d; border: 1.5px solid #f2a5ac; }
+.page-applicant-details .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.page-applicant-details .btn.confirm-role { width: 100%; margin-top: 10px; background: var(--primary); color: #fff; border: 0; }
+.page-applicant-details .role-check {
+  margin-bottom: 14px; padding: 12px 14px; border-radius: 10px;
+  background: #fff7e0; color: #5c4300; font-size: 13.5px; line-height: 1.5;
+}
+.page-applicant-details .role-check p { margin: 0; }
+.page-applicant-details .docs-missing { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fdeef0; color: #7a1d26; font-size: 13.5px; line-height: 1.5; }
+.page-applicant-details .decision-detail { margin: 0 0 14px; font-size: 13.5px; color: var(--ink); line-height: 1.5; }
+.page-applicant-details .decision-reason { white-space: pre-line; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 8px; background: #fdeef0; }
+.page-applicant-details .status-pill.expired { color: #4a5568; background: #e8ecf2; }
 
 /* Messages */
 .page-applicant-details .status-msg { margin: 16px 0 0; font-size: 14px; color: var(--ad-muted); }
@@ -317,4 +328,9 @@
   .page-applicant-details .block,
   .page-applicant-details .decision-card { padding: 22px 20px 24px; }
   .page-applicant-details .grid { grid-template-columns: 1fr; }
+}
+.page-applicant-details .req-missing {
+  color: #5f6e85; /* 5:1 on white (WCAG AA) */
+  font-size: 13px;
+  font-style: italic;
 }

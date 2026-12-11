@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
 import { useAuth } from "../../../context/AuthContext";
-import { getApplicants } from "../../../api";
+import { getDashboardStats, listActivities } from "../../../api";
 import { formatDateTime } from "../../../utils";
 import "./AdminDashboard.css";
 
@@ -17,26 +17,48 @@ const UsersIcon = () => <Svg><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-
 const PulseIcon = () => <Svg><path d="M3 12h4l2-6 4 12 2-6h6" /></Svg>;
 const UserIcon = () => <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></Svg>;
 
+// Activity types (GET /api/admin/activities) -> badge label and colour class.
+const ACTIVITY = {
+  user_registered: { label: "Signed up", tone: "info" },
+  vehicle_registered: { label: "Vehicle", tone: "info" },
+  sticker_submitted: { label: "Applied", tone: "pending" },
+  sticker_approved: { label: "Approved", tone: "approved" },
+  sticker_rejected: { label: "Rejected", tone: "rejected" },
+};
+
+// One line of text per activity. Names and plates are shown as text (React escapes them).
+function describe(a) {
+  const who = a.applicant?.fullName ?? a.actor?.fullName ?? "Someone";
+  const plate = a.plateNumber ? ` · ${a.plateNumber}` : "";
+  switch (a.type) {
+    case "user_registered": return `${a.actor?.fullName} created an account`;
+    case "vehicle_registered": return `${a.actor?.fullName} registered a vehicle${plate}`;
+    case "sticker_submitted": return `${a.actor?.fullName} applied for a sticker${plate}`;
+    case "sticker_approved": return `${who}${plate}${a.stickerNumber ? ` · sticker ${a.stickerNumber}` : ""}`;
+    case "sticker_rejected": return `${who}${plate}`;
+    default: return who;
+  }
+}
+
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const [applicants, setApplicants] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [activity, setActivity] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getApplicants()
-      .then(setApplicants)
+    Promise.all([getDashboardStats(), listActivities({ limit: 10 })])
+      .then(([s, a]) => {
+        setStats(s);
+        setActivity(a.activities);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
-  const total = applicants.length;
-  const approved = applicants.filter((a) => a.status === "approved").length;
-  const pending = applicants.filter((a) => a.status === "pending").length;
-  const activity = applicants
-    .filter((a) => a.status !== "pending" && a.decidedAt)
-    .sort((a, b) => new Date(b.decidedAt) - new Date(a.decidedAt))
-    .slice(0, 10);
+  const apps = stats?.stickerApplications;
+  const show = (v) => (stats ? v : "–");
 
   return (
     <AdminLayout pageClass="page-dashboard">
@@ -48,14 +70,14 @@ export default function AdminDashboard() {
 
         <div className="profile">
           <div className="profile-text">
-            <strong>{user?.name || "Name"}</strong>
+            <strong>{user?.fullName || "Administrator"}</strong>
             <span>Administrator</span>
           </div>
           <div className="avatar"><UserIcon /></div>
         </div>
       </header>
 
-      {error && <p className="status-msg error">{error}</p>}
+      {error && <p className="status-msg error" role="alert">{error}</p>}
 
       <section className="stats">
         <div className="stat">
@@ -63,7 +85,7 @@ export default function AdminDashboard() {
             <span>Pending</span>
             <div className="stat-icon pending"><ClockIcon /></div>
           </div>
-          <p className="stat-value">{pending}</p>
+          <p className="stat-value">{show(apps?.byStatus.pending)}</p>
           <p className="stat-note">Awaiting review</p>
         </div>
 
@@ -72,17 +94,25 @@ export default function AdminDashboard() {
             <span>Approved</span>
             <div className="stat-icon approved"><CheckIcon /></div>
           </div>
-          <p className="stat-value">{approved}</p>
-          <p className="stat-note">Cleared for entry</p>
+          <p className="stat-value">{show(apps?.validStickers)}</p>
+          <p className="stat-note">
+            {stats && apps.expiringSoon > 0
+              ? `Valid stickers · ${apps.expiringSoon} expiring soon`
+              : "Valid stickers, cleared for entry"}
+          </p>
         </div>
 
         <div className="stat stat-total">
           <div className="stat-head">
-            <span>Total Applicants</span>
+            <span>Total Applications</span>
             <div className="stat-icon total"><UsersIcon /></div>
           </div>
-          <p className="stat-value">{total}</p>
-          <p className="stat-note">All registrations</p>
+          <p className="stat-value">{show(apps?.total)}</p>
+          <p className="stat-note">
+            {stats && stats.users.awaitingRoleVerification > 0
+              ? `${stats.users.awaitingRoleVerification} faculty role(s) to confirm`
+              : "All sticker applications"}
+          </p>
         </div>
       </section>
 
@@ -99,18 +129,19 @@ export default function AdminDashboard() {
             <span>New applications and approvals will show up here as they happen.</span>
           </div>
         ) : (
-          <ul className="activity-list">
-            {activity.map((a) => (
-              <li className="activity-item" key={a._id}>
-                <span className="activity-text">
-                  <span className={`badge ${a.status}`}>
-                    {a.status === "approved" ? "Approved" : "Rejected"}
+          <ul className="activity-list" aria-busy={loading}>
+            {activity.map((a) => {
+              const kind = ACTIVITY[a.type] ?? { label: a.type, tone: "info" };
+              return (
+                <li className="activity-item" key={a.id}>
+                  <span className="activity-text">
+                    <span className={`badge ${kind.tone}`}>{kind.label}</span>
+                    {describe(a)}
                   </span>
-                  {a.name}
-                </span>
-                <span className="activity-time">{formatDateTime(a.decidedAt)}</span>
-              </li>
-            ))}
+                  <span className="activity-time">{formatDateTime(a.occurredAt)}</span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
