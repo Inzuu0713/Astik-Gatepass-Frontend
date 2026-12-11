@@ -1,58 +1,58 @@
+import { DOCUMENTS, formatBytes } from "../../utils";
+
 const NONE = "—";
 
-export function InfoSection({ title, fields }) {
+// A titled card of label/value pairs. `icon` picks the heading icon in the page CSS
+// (person, vehicle, sticker, qr). A field with `href` becomes a link (e.g. mailto:).
+export function InfoSection({ title, icon, fields, children }) {
   return (
-    <section className="block">
+    <section className="block" data-icon={icon}>
       <h2>{title}</h2>
-      <div className="grid">
+      <dl className="grid">
         {fields.map((f) => (
           <div className="item" key={f.label}>
-            <span className="label">{f.label}</span>
-            <span className={`value${f.link ? " value-link" : ""}`}>{f.value || NONE}</span>
+            <dt className="label">{f.label}</dt>
+            <dd className="value">
+              {f.value && f.href ? (
+                <a className="value-link" href={f.href}>{f.value}</a>
+              ) : (
+                f.value || NONE
+              )}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
+      {children}
     </section>
   );
 }
 
-const REQUIREMENTS = [
-  { key: "driversLicense", title: "Driver's License" },
-  { key: "officialReceipt", title: "Official Receipt" },
-  { key: "schoolId", title: "School ID" },
-  { key: "certificateOfRegistration", title: "Certificate of Registration" },
-];
-
-function noFile(e) {
-  e.preventDefault();
-  alert("No file has been uploaded for this requirement yet.");
-}
-
-export function RequirementsSection({ requirements = {} }) {
+// The 4 required documents of an application (`application.requirements`).
+// The API always sends files as downloads, so each one is a plain download link.
+export function RequirementsSection({ requirements }) {
   return (
-    <section className="block">
-      <h2>Uploaded Requirements</h2>
-      <div className="grid">
-        {REQUIREMENTS.map(({ key, title }) => {
-          const url = requirements[key];
+    <section className="block requirements" data-icon="paperclip">
+      <h2>Requirements</h2>
+      <ul className="grid">
+        {DOCUMENTS.map(({ type, label }) => {
+          const doc = requirements?.[type];
           return (
-            <div className="item" key={key}>
-              <span className="req-title">{title}</span>
-              {url ? (
+            <li className="item" key={type}>
+              <span className="req-title">{label}</span>
+              {doc ? (
                 <>
-                  <a className="req-link" href={url} target="_blank" rel="noreferrer">[View]</a>
-                  <a className="req-link" href={url} download>[Download]</a>
+                  <span className="req-size">{formatBytes(doc.sizeBytes)}</span>
+                  <a className="req-link" href={doc.url} download>
+                    Download<span className="sr-only"> {label}</span>
+                  </a>
                 </>
               ) : (
-                <>
-                  <a className="req-link" href="#" onClick={noFile}>[View]</a>
-                  <a className="req-link" href="#" onClick={noFile}>[Download]</a>
-                </>
+                <span className="req-missing">Missing</span>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

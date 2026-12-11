@@ -146,9 +146,6 @@ export function localMobile(e164) {
 // Where each role lands after signing in.
 export function homeFor(role) {
   if (role === "admin") return "/admin/dashboard";
-  // TEMPORARY: /gate comes with the gate page PR. Until then guards land on the
-  // live map (they may open it), so they don't loop between /gate and /login.
-  // Change back to "/gate" in the gate page PR.
-  if (role === "guard") return "/campus-parking";
+  if (role === "guard") return "/gate";
   return "/dashboard";
 }

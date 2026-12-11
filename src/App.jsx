@@ -19,6 +19,7 @@ import AdminApplicantDetails from "./pages/admin/applicants/AdminApplicantDetail
 import AdminRecords from "./pages/admin/records/AdminRecords";
 import AdminRecordDetails from "./pages/admin/records/AdminRecordDetails";
 import AdminCampusParking from "./pages/admin/campusparking/AdminCampusParking";
+import GatePage from "./pages/gate/GatePage";
 
 // Roles (backend config/constants.js: ROLE)
 const MEMBERS = ["student", "faculty"];
@@ -45,11 +46,18 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* The live map: every signed-in member and gate guard */}
-          <Route element={<ProtectedRoute roles={[...MEMBERS, "guard"]} />}>
+          {/* The live map for members (guards have their own at /gate/parking) */}
+          <Route element={<ProtectedRoute roles={MEMBERS} />}>
             <Route element={<StudentLayout />}>
               <Route path="/campus-parking" element={<CampusParking />} />
             </Route>
+          </Route>
+
+          {/* Gate guards: same frame as the admin pages (added by the admin/guard frontend developer).
+              The map is the counts-only member view; guards can't open the admin car lists. */}
+          <Route element={<ProtectedRoute roles={["guard"]} />}>
+            <Route path="/gate" element={<AdminLayout pageClass="page-gate"><GatePage /></AdminLayout>} />
+            <Route path="/gate/parking" element={<AdminLayout pageClass="page-guard-parking"><CampusParking /></AdminLayout>} />
           </Route>
 
           {/* Admin */}
@@ -62,6 +70,7 @@ export default function App() {
             <Route path="/admin/records" element={<AdminRecords />} />
             <Route path="/admin/records/:id" element={<AdminRecordDetails />} />
             <Route path="/admin/parking" element={<AdminCampusParking />} />
+            <Route path="/admin/gate" element={<AdminLayout pageClass="page-gate"><GatePage /></AdminLayout>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />

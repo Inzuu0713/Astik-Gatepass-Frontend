@@ -63,7 +63,7 @@
   height: 46px;
   padding: 0 16px 0 44px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 16px;
   letter-spacing: 0;
   color: #0f1b3d;
   background: #f1f5fd;
@@ -123,11 +123,13 @@
 
 /* Table */
 .page-records .table-scroll { overflow-x: auto; flex: 1; }
-.page-records .table { min-width: 680px; }
+.page-records .table { min-width: 860px; }
+.page-records .tbody { list-style: none; margin: 0; padding: 0; }
+.page-records .tbody[aria-busy="true"] { opacity: 0.6; }
 
 .page-records .tr {
   display: grid;
-  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
   gap: 16px;
   align-items: center;
   padding: 14px 28px;
@@ -155,6 +157,13 @@
 }
 .page-records .tr.record:hover { background: #f5f8ff; }
 .page-records .end { display: flex; justify-content: flex-end; text-align: right; }
+
+.page-records .sticker { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.page-records .sticker strong { font-size: 15px; font-weight: 800; color: #0f1b3d; letter-spacing: 0.02em; }
+.page-records .sticker .plate { font-size: 13px; font-weight: 600; color: var(--rec-muted); letter-spacing: 0.04em; }
+.page-records .days,
+.page-records .until { font-size: 14px; font-weight: 600; color: #0f1b3d; }
+.page-records .cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 .page-records .who { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .page-records .name {
@@ -214,12 +223,13 @@
   justify-content: center;
   gap: 6px;
   width: auto;
-  height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0;
+  text-decoration: none;
   color: var(--rec-navy);
   background: #fff;
   border: 1.5px solid #cbd6ec;
@@ -260,11 +270,19 @@
 .page-records .status-msg.error { color: #b4202d; }
 
 .page-records .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   border-top: 1px solid var(--rec-line);
-  padding: 18px 28px;
+  padding: 14px 28px;
   font-size: 13.5px;
   color: var(--rec-muted);
 }
+
+.page-records .toolbar { align-items: flex-start; }
+.page-records .search svg { top: 23px; }
 
 @media (max-width: 900px) {
   .page-records .page-head h1 { font-size: 28px; }
@@ -272,4 +290,28 @@
   .page-records .toolbar,
   .page-records .tr,
   .page-records .foot { padding-left: 16px; padding-right: 16px; }
+}
+
+/* Phones and small tablets: each sticker becomes a card instead of a wide table row. */
+@media (max-width: 760px) {
+  .page-records .table { min-width: 0; }
+  .page-records .tr.head { display: none; }
+  .page-records .tr.record {
+    grid-template-columns: 1fr auto;
+    gap: 10px 12px;
+    padding: 16px;
+  }
+  .page-records .tr.record > .who { grid-column: 1 / -1; grid-row: 1; }
+  .page-records .tr.record > .days,
+  .page-records .tr.record > .until,
+  .page-records .tr.record > .end { grid-column: 1 / -1; }
+  .page-records .tr.record .view { width: 100%; }
+  .page-records .cell-label { position: static; width: auto; height: auto; clip: auto; font-weight: 500; color: var(--rec-muted); }
+  .page-records .category-wrap,
+  .page-records .category { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-records .view,
+  .page-records .search input { transition: none; }
 }

@@ -1,63 +1,83 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AdminLayout from "../../../components/admin/AdminLayout";
+import ReviewDialog from "../../../components/admin/ReviewDialog";
 import { InfoSection, RequirementsSection } from "../../../components/admin/DetailsSection";
-import { getApplicant, updateApplicantStatus } from "../../../api";
-import { capitalize } from "../../../utils";
+import { applicantFields, vehicleFields } from "../../../components/admin/detailsFields";
+import { initials } from "../../../components/admin/avatar";
+import { getApplication, verifyUserRole } from "../../../api";
+import {
+  APPLICATION_STATUS,
+  capitalize,
+  formatAllowedDays,
+  formatDate,
+  formatLongDateTime,
+  missingDocuments,
+  shortRef,
+} from "../../../utils";
 import "./AdminApplicantDetails.css";
 
-const STATUS = {
-  pending: {
-    label: "Pending review",
-    hint: "Check the information and uploaded requirements before deciding.",
-  },
-  approved: {
-    label: "Approved",
-    hint: "This applicant is cleared for campus entry and now appears in Records.",
-  },
-  rejected: {
-    label: "Rejected",
-    hint: "This application was rejected.",
-  },
+const STATUS_HINT = {
+  pending: "Check the details and the 4 documents, then approve or reject.",
+  approved: "The sticker was issued. The car can now enter on its allowed days.",
+  rejected: "This application was rejected. The applicant sees the reason below.",
+  expired: "This sticker has expired. The applicant can apply again.",
 };
-
-function getInitials(name = "") {
-  const words = name.replace(/^(Dr|Prof)\.\s*/i, "").trim().split(/\s+/);
-  if (!words[0]) return "?";
-  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-}
 
 export default function AdminApplicantDetails() {
   const { id } = useParams();
-  const [applicant, setApplicant] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  // { id, application } or { id, error } once GET /sticker-applications/:id answers
+  const [result, setResult] = useState(null);
+  const [review, setReview] = useState(null); // "approve" | "reject" while the dialog is open
+  const [verifying, setVerifying] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    setLoading(true);
-    getApplicant(id)
-      .then(setApplicant)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    getApplication(id)
+      .then((application) => !cancelled && setResult({ id, application }))
+      .catch((err) => !cancelled && setResult({ id, error: err.message }));
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  async function decide(status) {
-    setSaving(true);
-    setError("");
+  const loading = result?.id !== id;
+  const app = loading ? null : result.application;
+  const loadError = loading ? "" : result.error;
+
+  const applicant = app?.applicant;
+  const name = applicant?.fullName || "Applicant";
+  const isPending = app?.status === "pending";
+  const missing = app ? missingDocuments(app) : [];
+  const roleUnconfirmed = applicant?.role === "faculty" && applicant?.roleVerified === false;
+  const canApprove = isPending && missing.length === 0 && !roleUnconfirmed;
+
+  function updateApp(changes) {
+    setResult((prev) => ({ ...prev, application: { ...prev.application, ...changes } }));
+  }
+
+  async function confirmRole() {
+    setVerifying(true);
+    setActionError("");
+    setNotice("");
     try {
-      const updated = await updateApplicantStatus(id, status);
-      setApplicant((prev) => ({ ...prev, ...updated }));
+      const user = await verifyUserRole(applicant.id);
+      updateApp({ applicant: { ...applicant, roleVerified: user?.roleVerified ?? true } });
+      setNotice("Faculty role confirmed.");
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
     } finally {
-      setSaving(false);
+      setVerifying(false);
     }
   }
 
-  const decided = applicant && applicant.status !== "pending";
-  const status = STATUS[applicant?.status] || STATUS.pending;
-  const isStudent = String(applicant?.affiliation).toLowerCase() === "student";
+  function handleDone(updated) {
+    // Keep the applicant and documents we already have if the reply leaves them out.
+    updateApp(updated);
+    setNotice(updated.status === "approved" ? `Approved. Sticker ${updated.stickerNumber} issued.` : "Application rejected.");
+  }
 
   return (
     <AdminLayout pageClass="page-applicant-details">
@@ -69,87 +89,114 @@ export default function AdminApplicantDetails() {
       </Link>
 
       <header className="person">
-        <div className="avatar">{applicant ? getInitials(applicant.name) : ""}</div>
+        <div className="avatar" aria-hidden="true">{app ? initials(name) : ""}</div>
         <div className="person-text">
-          <strong>{applicant ? applicant.name : "Applicant"}</strong>
+          <h1>{app ? name : "Application"}</h1>
           <div className="person-meta">
-            {applicant?.affiliation && (
-              <span className={`pill ${isStudent ? "student" : "faculty"}`}>
-                {capitalize(applicant.affiliation)}
-              </span>
+            {applicant?.role && (
+              <span className={`pill ${applicant.role}`}>{capitalize(applicant.role)}</span>
             )}
-            <span>Gate pass applicant</span>
+            <span>Sticker application{app ? ` · Ref. ${shortRef(app.id)}` : ""}</span>
           </div>
         </div>
-        {applicant && (
-          <span className={`status-pill ${applicant.status || "pending"}`}>{status.label}</span>
+        {app && (
+          <span className={`status-pill ${app.status}`}>{APPLICATION_STATUS[app.status] ?? app.status}</span>
         )}
       </header>
 
-      {loading && <p className="status-msg">Loading…</p>}
-      {error && <p className="status-msg error">{error}</p>}
+      {loading && <p className="status-msg" role="status">Loading…</p>}
+      {loadError && <p className="status-msg error" role="alert">{loadError}</p>}
 
-      {applicant && (
+      {app && (
         <div className="details-layout">
           <div className="col-main">
-            <InfoSection
-              title="Applicant Information"
-              fields={[
-                { label: "Name", value: applicant.name },
-                { label: "ID Number", value: applicant.idNumber },
-                { label: "Email", value: applicant.email, link: true },
-                { label: "Course", value: applicant.course },
-                { label: "Contact No.", value: applicant.contact },
-                { label: "Affiliation", value: applicant.affiliation },
-              ]}
-            />
-
-            <InfoSection
-              title="Vehicle Information"
-              fields={[
-                { label: "Vehicle Type", value: applicant.vehicleType },
-                { label: "Brand", value: applicant.brand },
-                { label: "Plate No.", value: applicant.plateNo },
-                { label: "Sticker restriction", value: applicant.stickerRestriction },
-              ]}
-            />
+            <InfoSection title="Applicant" icon="person" fields={applicantFields(applicant)} />
+            <InfoSection title="Vehicle" icon="vehicle" fields={vehicleFields(app.vehicle)} />
           </div>
 
           <div className="col-side">
-            <RequirementsSection requirements={applicant.requirements} />
+            <RequirementsSection requirements={app.requirements} />
 
-            <section className="decision-card">
-              <h2>Review decision</h2>
-              <p className={`hint ${decided ? applicant.status : ""}`} role="status">
-                {status.hint}
-              </p>
-              <div className="decide">
-                <button
-                  type="button"
-                  className="btn approve"
-                  disabled={decided || saving}
-                  onClick={() => decide("approved")}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  className="btn reject"
-                  disabled={decided || saving}
-                  onClick={() => decide("rejected")}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                  Reject
-                </button>
-              </div>
+            <section className="decision-card" aria-labelledby="decision-title">
+              <h2 id="decision-title">Review decision</h2>
+              <p className={`hint ${app.status}`}>{STATUS_HINT[app.status]}</p>
+
+              {app.status === "approved" && (
+                <dl className="decision-facts">
+                  <div><dt>Sticker number</dt><dd>{app.stickerNumber}</dd></div>
+                  <div><dt>Valid until</dt><dd>{formatDate(app.expiresAt)}</dd></div>
+                  <div><dt>Allowed days</dt><dd>{formatAllowedDays(app.allowedDays)}</dd></div>
+                  <div><dt>Approved</dt><dd>{formatLongDateTime(app.reviewedAt)}{app.reviewedBy?.fullName ? ` by ${app.reviewedBy.fullName}` : ""}</dd></div>
+                </dl>
+              )}
+              {app.status === "approved" && (
+                <Link className="btn secondary" to={`/admin/records/${encodeURIComponent(app.id)}`}>
+                  Open the sticker record and QR code
+                </Link>
+              )}
+
+              {app.status === "rejected" && (
+                <div className="reason">
+                  <span className="label">Reason</span>
+                  <p>{app.rejectionReason}</p>
+                </div>
+              )}
+
+              {isPending && missing.length > 0 && (
+                <p className="note warn" id="approve-blocked-docs">
+                  Waiting for {missing.length} of 4 documents ({missing.map((d) => d.label).join(", ")}).
+                  It can&apos;t be approved until they are uploaded.
+                </p>
+              )}
+
+              {isPending && roleUnconfirmed && (
+                <div className="note role" id="approve-blocked-role">
+                  <p>
+                    <strong>Faculty role not confirmed.</strong> Check the faculty ID (HR Office) first,
+                    then confirm it here.
+                  </p>
+                  <button type="button" className="btn confirm" onClick={confirmRole} disabled={verifying}>
+                    {verifying ? "Confirming…" : "Confirm faculty role"}
+                  </button>
+                </div>
+              )}
+
+              {actionError && <p className="status-msg error" role="alert">{actionError}</p>}
+              <p className="notice" role="status">{notice}</p>
+
+              {isPending && (
+                <div className="decide">
+                  <button
+                    type="button"
+                    className="btn approve"
+                    disabled={!canApprove}
+                    aria-describedby={
+                      [missing.length > 0 && "approve-blocked-docs", roleUnconfirmed && "approve-blocked-role"]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
+                    onClick={() => setReview("approve")}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    Approve
+                  </button>
+                  <button type="button" className="btn reject" onClick={() => setReview("reject")}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                    Reject
+                  </button>
+                </div>
+              )}
             </section>
           </div>
         </div>
+      )}
+
+      {review && app && (
+        <ReviewDialog mode={review} application={app} onDone={handleDone} onClose={() => setReview(null)} />
       )}
     </AdminLayout>
   );
