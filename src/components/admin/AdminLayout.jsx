@@ -13,7 +13,7 @@ const DashboardIcon = () => icon(<><rect x="3" y="3" width="7" height="7" rx="1.
 const ApplicantsIcon = () => icon(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.3c1.9.8 3 2.7 3 5.7" /></>);
 const RecordsIcon = () => icon(<><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>);
 const ParkingIcon = () => icon(<><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M10 16V8h3a2.5 2.5 0 010 5h-3" /></>);
-const GateIcon = () => icon(<><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3" /><path d="M7 12h10" /></>);
+const ScanIcon = () => icon(<><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3" /><path d="M7 12h10" /></>);
 const SignOutIcon = () => icon(<><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4" /><path d="M16 8l4 4-4 4M20 12H9" /></>);
 
 const ADMIN_LINKS = [
@@ -21,12 +21,11 @@ const ADMIN_LINKS = [
   { to: "/admin/applicants", label: "Applicants", Icon: ApplicantsIcon },
   { to: "/admin/records", label: "Records", Icon: RecordsIcon },
   { to: "/admin/parking", label: "Campus Parking", Icon: ParkingIcon },
-  { to: "/admin/gate", label: "Gate", Icon: GateIcon },
 ];
 
-// Gate guards use the same frame with their own two pages (see App.jsx).
+// Gate guards use the same frame with their own two pages (see App.jsx). Only guards scan stickers.
 const GUARD_LINKS = [
-  { to: "/gate", label: "Gate", Icon: GateIcon, end: true },
+  { to: "/gate", label: "Scan Sticker", Icon: ScanIcon, end: true },
   { to: "/gate/parking", label: "Campus Parking", Icon: ParkingIcon },
 ];
 
@@ -56,7 +55,7 @@ export default function AdminLayout({ pageClass = "", children }) {
           <img src={sealImg} alt="Ateneo de Naga University seal" width="52" height="52" />
           <div className="brand-text">
             <strong>Astik GatePass</strong>
-            <span>{isGuard ? "Gate guard" : "Campus access"}</span>
+            <span>Campus access</span>
           </div>
         </div>
 
@@ -67,13 +66,6 @@ export default function AdminLayout({ pageClass = "", children }) {
             </NavLink>
           ))}
         </nav>
-
-        {user && (
-          <p className="signed-in">
-            <span className="sr-only">Signed in as </span>
-            {user.fullName}
-          </p>
-        )}
 
         <button type="button" className="signout" onClick={handleSignout}>
           <SignOutIcon />Sign out

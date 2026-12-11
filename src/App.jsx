@@ -11,7 +11,6 @@ import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/admin/ProtectedRoute";
-import AdminLayout from "./components/admin/AdminLayout";
 import AdminLogin from "./pages/admin/login/AdminLogin";
 import AdminDashboard from "./pages/admin/dashboard/AdminDashboard";
 import AdminApplicants from "./pages/admin/applicants/AdminApplicants";
@@ -19,7 +18,8 @@ import AdminApplicantDetails from "./pages/admin/applicants/AdminApplicantDetail
 import AdminRecords from "./pages/admin/records/AdminRecords";
 import AdminRecordDetails from "./pages/admin/records/AdminRecordDetails";
 import AdminCampusParking from "./pages/admin/campusparking/AdminCampusParking";
-import GatePage from "./pages/gate/GatePage";
+import GuardScan from "./pages/guard/scan/GuardScan";
+import GuardParking from "./pages/guard/parking/GuardParking";
 
 // Roles (backend config/constants.js: ROLE)
 const MEMBERS = ["student", "faculty"];
@@ -53,11 +53,11 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* Gate guards: same frame as the admin pages (added by the admin/guard frontend developer).
-              The map is the counts-only member view; guards can't open the admin car lists. */}
+          {/* Gate guards (pages/guard): the same frame and look as the admin pages.
+              Only guards scan stickers; a sticker works at every gate. */}
           <Route element={<ProtectedRoute roles={["guard"]} />}>
-            <Route path="/gate" element={<AdminLayout pageClass="page-gate"><GatePage /></AdminLayout>} />
-            <Route path="/gate/parking" element={<AdminLayout pageClass="page-guard-parking"><CampusParking /></AdminLayout>} />
+            <Route path="/gate" element={<GuardScan />} />
+            <Route path="/gate/parking" element={<GuardParking />} />
           </Route>
 
           {/* Admin */}
@@ -70,7 +70,6 @@ export default function App() {
             <Route path="/admin/records" element={<AdminRecords />} />
             <Route path="/admin/records/:id" element={<AdminRecordDetails />} />
             <Route path="/admin/parking" element={<AdminCampusParking />} />
-            <Route path="/admin/gate" element={<AdminLayout pageClass="page-gate"><GatePage /></AdminLayout>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />

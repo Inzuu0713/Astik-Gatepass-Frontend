@@ -58,15 +58,6 @@
 .nav-btn.disabled:hover { background: transparent; }
 .nav-icon { width: 20px; height: 20px; flex-shrink: 0; }
 
-.signed-in {
-  margin: auto 8px 12px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #dbe5f7;
-  overflow-wrap: anywhere;
-}
-.signed-in + .signout { margin-top: 0; }
-
 .signout {
   margin-top: auto;
   display: flex;
@@ -136,7 +127,11 @@
   .nav { margin-top: 18px; flex-direction: row; flex-wrap: wrap; }
   .nav-btn { flex: 1; min-width: 130px; justify-content: center; }
   .signout { margin-top: 14px; }
-  .signed-in { margin: 14px 8px 10px; }
   .nav-btn { min-width: 120px; }
   .main { padding: 24px 18px; }
+}
+
+/* Phones: keep each menu label on one line. */
+@media (max-width: 480px) {
+  .nav-btn { min-width: 0; gap: 8px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
 }

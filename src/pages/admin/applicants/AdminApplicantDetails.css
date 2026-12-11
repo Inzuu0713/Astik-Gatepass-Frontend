@@ -254,6 +254,7 @@
   transition: filter 0.15s;
 }
 .page-applicant-details .req-link:hover { filter: brightness(0.94); }
+button.req-link { font-family: inherit; cursor: pointer; }
 .page-applicant-details .req-missing {
   padding: 5px 12px;
   font-size: 12.5px;
@@ -343,7 +344,10 @@
   gap: 12px;
   margin: 0;
 }
+/* width/height reset: the login page's global .btn rule (Auth.css) would otherwise apply here. */
 .page-applicant-details .btn {
+  width: auto;
+  height: auto;
   flex: 1 1 140px;
   display: inline-flex;
   align-items: center;

@@ -49,8 +49,8 @@
 .page-applicants .rows[aria-busy="true"] { opacity: 0.6; }
 
 .page-applicants .row {
-  display: grid; grid-template-columns: 2.3fr 1fr 1fr 0.9fr 0.9fr 2.5fr; align-items: center; gap: 16px;
-  min-width: 960px; padding: 0 26px;
+  display: grid; grid-template-columns: 2.2fr 1.1fr 1fr 1fr 2.4fr; align-items: center; gap: 16px;
+  min-width: 900px; padding: 0 26px;
 }
 .page-applicants .row.head {
   height: 40px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: #475a7e;
@@ -63,12 +63,7 @@
 .page-applicants .cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 .page-applicants .person { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.page-applicants .person-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .page-applicants .person-name { font-size: 15px; font-weight: 700; color: var(--heading); overflow-wrap: anywhere; }
-.page-applicants .person-id { font-size: 13px; color: #5f6b80; }
-.page-applicants .blockers { font-size: 12.5px; font-weight: 600; color: #8a4b00; }
-
-.page-applicants .plate { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: var(--heading); }
 
 .page-applicants .initials {
   display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0;
@@ -91,7 +86,9 @@
 .page-applicants .pill.status-expired { color: #374151; background: #e5e7eb; }
 
 .page-applicants .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* width/height reset: the login page's global .btn rule (Auth.css) would otherwise make these full width. */
 .page-applicants .btn {
+  width: auto; height: auto;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px;
   font-family: inherit; font-size: 13.5px; font-weight: 700; text-decoration: none; border-radius: 10px; cursor: pointer;
   transition: filter 0.15s, background 0.15s, transform 0.05s;
@@ -125,7 +122,7 @@
 }
 
 /* Phones and small tablets: each application becomes a card instead of a wide table row. */
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .page-applicants .row { min-width: 0; }
   .page-applicants .row.head { display: none; }
   .page-applicants .row.body {
@@ -135,7 +132,6 @@
   }
   .page-applicants .row.body > .person,
   .page-applicants .row.body > .actions { grid-column: 1 / -1; }
-  .page-applicants .row.body > .plate,
   .page-applicants .row.body > .submitted { font-size: 13.5px; }
   .page-applicants .cell-label { position: static; width: auto; height: auto; clip: auto; font-weight: 500; color: #5f6b80; }
   .page-applicants .actions { justify-content: stretch; }

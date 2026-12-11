@@ -7,18 +7,24 @@ import { applicantFields, vehicleFields } from "../../../components/admin/detail
 import { initials } from "../../../components/admin/avatar";
 import { getApplication, verifyUserRole } from "../../../api";
 import {
-  APPLICATION_STATUS,
   capitalize,
   formatAllowedDays,
   formatDate,
   formatLongDateTime,
   missingDocuments,
-  shortRef,
 } from "../../../utils";
 import "./AdminApplicantDetails.css";
 
+// Status pill text on this page (design: "Pending review").
+const STATUS_PILL = {
+  pending: "Pending review",
+  approved: "Approved",
+  rejected: "Rejected",
+  expired: "Expired",
+};
+
 const STATUS_HINT = {
-  pending: "Check the details and the 4 documents, then approve or reject.",
+  pending: "Check the information and uploaded requirements before deciding.",
   approved: "The sticker was issued. The car can now enter on its allowed days.",
   rejected: "This application was rejected. The applicant sees the reason below.",
   expired: "This sticker has expired. The applicant can apply again.",
@@ -96,11 +102,11 @@ export default function AdminApplicantDetails() {
             {applicant?.role && (
               <span className={`pill ${applicant.role}`}>{capitalize(applicant.role)}</span>
             )}
-            <span>Sticker application{app ? ` · Ref. ${shortRef(app.id)}` : ""}</span>
+            <span>Gate pass applicant</span>
           </div>
         </div>
         {app && (
-          <span className={`status-pill ${app.status}`}>{APPLICATION_STATUS[app.status] ?? app.status}</span>
+          <span className={`status-pill ${app.status}`}>{STATUS_PILL[app.status] ?? app.status}</span>
         )}
       </header>
 
@@ -110,8 +116,8 @@ export default function AdminApplicantDetails() {
       {app && (
         <div className="details-layout">
           <div className="col-main">
-            <InfoSection title="Applicant" icon="person" fields={applicantFields(applicant)} />
-            <InfoSection title="Vehicle" icon="vehicle" fields={vehicleFields(app.vehicle)} />
+            <InfoSection title="Applicant Information" icon="person" fields={applicantFields(applicant)} />
+            <InfoSection title="Vehicle Information" icon="vehicle" fields={vehicleFields(app.vehicle, app)} />
           </div>
 
           <div className="col-side">

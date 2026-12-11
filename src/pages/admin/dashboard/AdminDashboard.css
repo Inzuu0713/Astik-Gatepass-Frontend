@@ -53,12 +53,12 @@
 .page-dashboard .stats {
   margin-top: 32px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
 }
 
 .page-dashboard .stat {
-  padding: 24px 24px 22px;
+  padding: 26px 28px 24px;
   color: var(--heading);
   background: #fff;
   border-radius: 16px;
@@ -84,13 +84,11 @@
 .page-dashboard .stat-icon .icon { width: 22px; height: 22px; }
 .page-dashboard .stat-icon.pending { color: #8a5a00; background: #fdecc0; }
 .page-dashboard .stat-icon.approved { color: #1b7a43; background: #d7f2e1; }
-.page-dashboard .stat-icon.expiring { color: #9a3412; background: #ffe8d6; }
-.page-dashboard .stat-icon.roles { color: #4a1d96; background: #ebe3ff; }
 .page-dashboard .stat-icon.total { color: #fff; background: rgba(255, 255, 255, 0.2); }
 
 .page-dashboard .stat-value {
-  margin-top: 20px;
-  font-size: 42px;
+  margin-top: 22px;
+  font-size: 46px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -224,6 +222,7 @@
 @media (max-width: 900px) {
   .page-dashboard h1 { font-size: 28px; }
   .page-dashboard .topbar { flex-wrap: wrap; }
+  .page-dashboard .stats { grid-template-columns: 1fr; }
   .page-dashboard .profile { padding-left: 12px; }
   .page-dashboard .activity { padding: 22px 18px; }
   .page-dashboard .activity-item { flex-direction: column; align-items: flex-start; gap: 6px; }
