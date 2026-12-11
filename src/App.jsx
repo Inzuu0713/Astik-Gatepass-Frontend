@@ -4,6 +4,8 @@ import Dashboard from "./pages/student/dashboard/Dashboard";
 import VehicleRegistration from "./pages/student/vehicle-registration/VehicleRegistration";
 import CampusParking from "./pages/student/campus-parking/CampusParking";
 import ApplicationStatus from "./pages/student/application-status/ApplicationStatus";
+import Profile from "./pages/student/profile/Profile";
+import ParkingHistory from "./pages/student/parking-history/ParkingHistory";
 import Home from "./pages/Home";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
@@ -37,6 +39,9 @@ export default function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/vehicle-registration" element={<VehicleRegistration />} />
               <Route path="/application-status" element={<ApplicationStatus />} />
+              {/* User pages (added by the users frontend developer) */}
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/parking-history" element={<ParkingHistory />} />
             </Route>
           </Route>
 

@@ -143,6 +143,10 @@ export const rejectApplication = (appId, reason) =>
 // Use as <img src>: the cookie is sent because it is the same origin.
 export const stickerQrUrl = (appId) => `${BASE}/sticker-applications/${id(appId)}/qr`
 
+// ─── User pages (added by the users frontend developer) ─────────────────────────
+// query: { page, limit } → { records, pagination }
+export const getMyParkingHistory = (query, signal) => apiRequest('/parking/history/me', { query, signal })
+
 // ─── Admin dashboard ────────────────────────────────────────────────────────────
 export const getDashboardStats = () => apiRequest('/admin/dashboard').then((d) => d.stats)
 export const listActivities = (query, signal) => apiRequest('/admin/activities', { query, signal })

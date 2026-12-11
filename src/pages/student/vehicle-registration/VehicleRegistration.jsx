@@ -17,6 +17,7 @@ import {
   shortRef,
   VEHICLE_TYPE_LABEL,
 } from '../../../utils.js'
+import { LICENSE_FIELD, MOBILE_FIELD } from '../accountFields.js'
 import './VehicleRegistration.css'
 
 const REQUIRED = 'Please complete this field.'
@@ -25,14 +26,6 @@ const DETAIL_PATTERN = /^[\p{L}\p{N} .'&/-]*$/u
 const DETAIL_MESSAGE = 'Use letters, numbers, spaces and . \' & / - only.'
 
 const singleSpaces = (value) => value.trim().replace(/\s+/g, ' ')
-
-// "0917 123 4567" or "+63 917 123 4567" -> "+639171234567", how the API saves it.
-function toE164(value) {
-  const digits = value.replace(/[\s().-]/g, '')
-  if (digits.startsWith('09')) return `+63${digits.slice(1)}`
-  if (digits.startsWith('63')) return `+${digits}`
-  return digits
-}
 
 // Input names match the API's field names. `clean` turns the typed text into what is sent.
 const FIELDS = [
@@ -74,24 +67,8 @@ const FIELDS = [
     pattern: DETAIL_PATTERN,
     message: DETAIL_MESSAGE,
   },
-  {
-    name: 'licenseNumber',
-    label: 'Driver’s license number',
-    placeholder: 'e.g. N01-12-345678',
-    clean: (value) => value.replace(/\s/g, '').toUpperCase(),
-    pattern: /^[A-Z0-9-]{5,20}$/,
-    message: 'Use 5 to 20 letters, numbers or hyphens.',
-  },
-  {
-    name: 'contactNumber',
-    label: 'Mobile number',
-    placeholder: '09XX XXX XXXX',
-    type: 'tel',
-    autoComplete: 'tel',
-    clean: toE164,
-    pattern: /^\+639\d{9}$/,
-    message: 'Enter an 11-digit mobile number starting with 09.',
-  },
+  LICENSE_FIELD,
+  MOBILE_FIELD,
 ]
 
 // In the order they appear, so the first wrong one gets the focus.

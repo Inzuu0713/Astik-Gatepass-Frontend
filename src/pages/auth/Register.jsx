@@ -5,6 +5,7 @@ import PasswordField from '../../components/auth/PasswordField.jsx'
 import { register } from '../../api.js'
 import dotActive from '../../assets/dot-active.svg'
 import dotInactive from '../../assets/dot-inactive.svg'
+import { ROLE_FIELDS } from './roleFields.js'
 import './Auth.css'
 
 const ROLES = {
@@ -13,20 +14,7 @@ const ROLES = {
     name: 'Student',
     idLabel: 'Student ID number',
     idPlaceholder: 'e.g. 2023-01234',
-    selects: [
-      {
-        name: 'program',
-        label: 'Program',
-        placeholder: 'Select program',
-        options: ['BSIT'],
-      },
-      {
-        name: 'yearLevel',
-        label: 'Year level',
-        placeholder: 'Select year',
-        options: ['1st Year', '2nd Year', '3rd Year', '4th Year'],
-      },
-    ],
+    selects: ROLE_FIELDS.student,
   },
   faculty: {
     path: '/register/faculty',
@@ -34,20 +22,7 @@ const ROLES = {
     note: 'An admin confirms faculty accounts with the HR Office before you can apply for a sticker.',
     idLabel: 'Employee ID number',
     idPlaceholder: 'e.g. FAC-2019-045',
-    selects: [
-      {
-        name: 'department',
-        label: 'Department',
-        placeholder: 'Select department',
-        options: ['College of Computer Studies'],
-      },
-      {
-        name: 'position',
-        label: 'Position',
-        placeholder: 'Select position',
-        options: ['Instructor', 'Assistant Professor', 'Associate Professor', 'Professor'],
-      },
-    ],
+    selects: ROLE_FIELDS.faculty,
   },
 }
 
