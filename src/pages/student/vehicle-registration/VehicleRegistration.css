@@ -59,10 +59,15 @@
   font-size: 14px;
 }
 
+.vr-field input[readonly] {
+  background-color: var(--field-bg);
+  color: #5f6e85;
+}
+
 .vr-field select {
   padding-right: 34px;
   appearance: none;
-  background: #fff url('../../assets/chevron.svg') right 14px center no-repeat;
+  background: #fff url('../../../assets/chevron.svg') right 14px center no-repeat;
   cursor: pointer;
 }
 
@@ -83,12 +88,16 @@
   outline-offset: 1px;
 }
 
+.vr-upload-note {
+  margin-top: 26px;
+}
+
 .vr-uploads {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 24px 23px;
   max-width: 897px;
-  margin-top: 26px;
+  margin-top: 16px;
 }
 
 .vr-upload {
@@ -185,13 +194,29 @@
   cursor: pointer;
 }
 
-.vr-submit:hover {
+.vr-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.vr-submit:hover:not(:disabled) {
   background: var(--navy);
 }
 
 .vr-submit:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
+}
+
+.vr-progress {
+  color: #5f6e85;
+  font-size: 13px;
+}
+
+.vr-info p {
+  margin-top: 8px;
+  color: #5f6e85;
+  font-size: 14px;
 }
 
 .vr-footnote {
@@ -210,6 +235,23 @@
   background: #fff0f0;
   color: #1f2e47;
   font-size: 13px;
+}
+
+.vr-upload-alert {
+  width: 100%;
+  max-width: 591px;
+  margin: 23px 0 0;
+  text-align: left;
+}
+
+.vr-upload-alert ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.vr-alert:focus,
+.vr-success h2:focus {
+  outline: none;
 }
 
 .vr-alert-icon {
