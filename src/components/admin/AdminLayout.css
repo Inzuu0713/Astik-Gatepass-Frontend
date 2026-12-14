@@ -85,6 +85,34 @@
   padding: 40px 48px 44px;
 }
 
+/* Keyboard focus: always visible, never animated. Gold on the dark sidebar, blue on the page. */
+.layout :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.admin-sidebar :focus-visible {
+  outline-color: var(--gold);
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 12px 16px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--navy-deep);
+  border-radius: 10px;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; }
+.main:focus { outline: none; }
+.main h1 { text-wrap: balance; }
+.layout button,
+.layout a,
+.layout label { touch-action: manipulation; }
+
 .status-msg {
   margin-top: 24px;
   font-size: 14px;
@@ -99,5 +127,11 @@
   .nav { margin-top: 18px; flex-direction: row; flex-wrap: wrap; }
   .nav-btn { flex: 1; min-width: 130px; justify-content: center; }
   .signout { margin-top: 14px; }
+  .nav-btn { min-width: 120px; }
   .main { padding: 24px 18px; }
+}
+
+/* Phones: keep each menu label on one line. */
+@media (max-width: 480px) {
+  .nav-btn { min-width: 0; gap: 8px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
 }

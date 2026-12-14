@@ -13,7 +13,6 @@ import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/admin/ProtectedRoute";
-import AdminLayout from "./components/admin/AdminLayout";
 import AdminLogin from "./pages/admin/login/AdminLogin";
 import AdminDashboard from "./pages/admin/dashboard/AdminDashboard";
 import AdminApplicants from "./pages/admin/applicants/AdminApplicants";
@@ -21,6 +20,8 @@ import AdminApplicantDetails from "./pages/admin/applicants/AdminApplicantDetail
 import AdminRecords from "./pages/admin/records/AdminRecords";
 import AdminRecordDetails from "./pages/admin/records/AdminRecordDetails";
 import AdminCampusParking from "./pages/admin/campusparking/AdminCampusParking";
+import GuardScan from "./pages/guard/scan/GuardScan";
+import GuardParking from "./pages/guard/parking/GuardParking";
 
 // Roles (backend config/constants.js: ROLE)
 const MEMBERS = ["student", "faculty"];
@@ -51,11 +52,18 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* The live map: every signed-in member and gate guard */}
-          <Route element={<ProtectedRoute roles={[...MEMBERS, "guard"]} />}>
+          {/* The live map for members (guards have their own at /gate/parking) */}
+          <Route element={<ProtectedRoute roles={MEMBERS} />}>
             <Route element={<StudentLayout />}>
               <Route path="/campus-parking" element={<CampusParking />} />
             </Route>
+          </Route>
+
+          {/* Gate guards (pages/guard): the same frame and look as the admin pages.
+              Only guards scan stickers; a sticker works at every gate. */}
+          <Route element={<ProtectedRoute roles={["guard"]} />}>
+            <Route path="/gate" element={<GuardScan />} />
+            <Route path="/gate/parking" element={<GuardParking />} />
           </Route>
 
           {/* Admin */}
