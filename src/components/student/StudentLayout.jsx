@@ -3,26 +3,21 @@ import seal from '../../assets/seal.png'
 import { useAuth } from '../../context/AuthContext.jsx'
 import './StudentLayout.css'
 
-const MEMBER_ITEMS = [
+const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/vehicle-registration', label: 'Apply for Car Sticker' },
   { to: '/application-status', label: 'Application Status' },
   { to: '/campus-parking', label: 'Campus Parking' },
   { to: '/parking-history', label: 'Parking History' },
   { to: '/profile', label: 'My Profile' },
+  { to: '/help', label: 'Help' },
 ]
 
-const GUARD_ITEMS = [
-  { to: '/gate', label: 'Gate' },
-  { to: '/campus-parking', label: 'Campus Parking' },
-]
-
-const ROLE_LABELS = { student: 'Student', faculty: 'Faculty', guard: 'Gate guard' }
+const ROLE_LABELS = { student: 'Student', faculty: 'Faculty' }
 
 export default function StudentLayout() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
-  const navItems = user.role === 'guard' ? GUARD_ITEMS : MEMBER_ITEMS
 
   async function handleSignOut() {
     try {
@@ -45,7 +40,7 @@ export default function StudentLayout() {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main">
-          {navItems.map(({ to, label }) => (
+          {NAV_ITEMS.map(({ to, label }) => (
             <NavLink key={to} to={to} className="sidebar-link">
               {label}
             </NavLink>
